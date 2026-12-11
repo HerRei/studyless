@@ -1,7 +1,7 @@
 {
   "name": "studyless",
   "productName": "Studyless",
-  "version": "3.4.0",
+  "version": "3.5.0",
   "description": "Prüfungsorientierte Karteikarten-App",
   "author": "Studyless contributors",
   "main": "src/main/main.js",
