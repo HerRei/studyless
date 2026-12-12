@@ -14,10 +14,10 @@ export default {
   'Geräusch: Weisses Rauschen': 'Sound: white noise', 'aktiv': 'active', 'Fokus': 'Focus',
   // Lernzeit
   'Zeiten': 'Times', 'Runden': 'Rounds', 'Heute': 'Today', 'Diese Woche': 'This week', 'Sessions': 'Sessions', 'Session': 'Session',
-  'diese Woche': 'this week', 'Geplant': 'Planned', 'Autoplan': 'Autoplan', 'Abendritual': 'Evening ritual', 'Geplant von': 'Planned by',
-  'Läuft, bis du beendest. Pausen zählen nicht.': 'Runs until you finish. Breaks do not count.', 'Stoppuhr, ohne Pausen': 'Stopwatch, without breaks', 'im Kalender': 'in the calendar',
+  'diese Woche': 'this week',
+  'Läuft, bis du beendest. Pausen zählen nicht.': 'Runs until you finish. Breaks do not count.', 'Stoppuhr, ohne Pausen': 'Stopwatch, without breaks',
   'Notizen aus dem Fokusmodus': 'Notes from focus mode', 'Session abschliessen': 'Finish session', 'Weiterlernen': 'Keep studying',
-  'Es läuft bereits ein Timer.': 'A timer is already running.', 'Termine im primären Kalender': 'Events in the primary calendar',
+  'Es läuft bereits ein Timer.': 'A timer is already running.',
 };
 export const patterns = [
   [/^(\d+) Fensterwechsel$/, '$1 window switches'],
@@ -38,5 +38,4 @@ export const patterns = [
   [/^(\d+) Runden, (\d+) Min\. Pause, (\d+) Min\. lange Pause$/, '$1 rounds, $2 min break, $3 min long break'],
   [/^(.+), durchatmen$/, '$1, breathe'],
   [/^(Regen|Brown|Rosa|Weiss), (leise|mittel|laut)$/, (m, k, v) => `${{ Regen: 'Rain', Brown: 'Brown', Rosa: 'Pink', Weiss: 'White' }[k]}, ${{ leise: 'low', mittel: 'medium', laut: 'high' }[v]}`],
-  [/^Geplant von (.+)\.$/, 'Planned by $1.'],
 ];

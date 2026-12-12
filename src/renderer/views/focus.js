@@ -263,7 +263,7 @@ function createView(container, params) {
   }
   function start() {
     if (timer.getTimer()) return;
-    timer.start('pomodoro', { title: draft.title, examId: draft.examId, notes: '', plannedId: null, focus: true, switches: 0 });
+    timer.start('pomodoro', { title: draft.title, examId: draft.examId, notes: '', focus: true, switches: 0 });
     sw = { count: 0, away: false };
     applyNoise(true);
   }

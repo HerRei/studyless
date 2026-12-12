@@ -896,7 +896,7 @@ PATTERNS.push(
 
 // ---- additions: study time tracking (2.6)
 Object.assign(EN, {
-  'Lernzeit': 'Study time', 'Nachtragen': 'Add past session', 'Session planen': 'Plan session', 'Timer': 'Timer', 'Pomodoro': 'Pomodoro',
+  'Lernzeit': 'Study time', 'Nachtragen': 'Add past session', 'Timer': 'Timer', 'Pomodoro': 'Pomodoro',
   'Zeiten anpassen': 'Adjust times', 'Fokus (Min.)': 'Focus (min)', 'Pause (Min.)': 'Break (min)', 'Lange Pause (Min.)': 'Long break (min)',
   'Runden bis zur langen Pause': 'Rounds until long break', 'Phasen automatisch starten': 'Start phases automatically', 'Zurücksetzen': 'Reset',
   'Läuft, bis du beendest. Pausen zählen nicht mit.': 'Runs until you stop. Pauses are not counted.',
@@ -905,14 +905,14 @@ Object.assign(EN, {
   'Verwerfen': 'Discard', 'Beenden': 'Finish', 'Timer läuft': 'Timer running', 'Pausiert': 'Paused', 'Fokus': 'Focus', 'Lange Pause': 'Long break',
   'Timer verwerfen?': 'Discard timer?', 'Die bisher gemessene Zeit wird nicht gespeichert.': 'The time measured so far will not be saved.',
   'Pause vorbei – weiter geht’s': 'Break over – back to work', 'Fokus geschafft – kurze Pause': 'Focus done – short break', 'Runde geschafft – lange Pause': 'Round done – long break',
-  'Session abschliessen': 'Finish session', 'Weiterlernen': 'Keep studying', 'Was hast du gelernt?': 'What did you learn?', 'Was willst du lernen?': 'What do you want to study?',
+  'Session abschliessen': 'Finish session', 'Weiterlernen': 'Keep studying', 'Was hast du gelernt?': 'What did you learn?',
   'Titel': 'Title', 'Prüfung': 'Exam', 'Datum': 'Date', 'Beginn': 'Start', 'Dauer (Min.)': 'Duration (min)',
-  'Session bearbeiten': 'Edit session', 'Geplante Session bearbeiten': 'Edit planned session', 'Session nachtragen': 'Add past session',
-  'Erscheint als Termin im primären Kalender.': 'Appears as an event in the primary calendar.', 'Planen': 'Plan', 'Eintragen': 'Add',
-  'Session löschen?': 'Delete session?', 'Die geplante Session und ihr Kalendereintrag werden gelöscht.': 'The planned session and its calendar event will be deleted.',
+  'Session bearbeiten': 'Edit session', 'Session nachtragen': 'Add past session',
+  'Planen': 'Plan', 'Eintragen': 'Add',
+  'Session löschen?': 'Delete session?',
   'Die Session wird aus dem Verlauf gelöscht.': 'The session will be removed from the history.',
-  'Session gespeichert': 'Session saved', 'Session geplant': 'Session planned', 'Session eingetragen': 'Session added',
-  'Geplant': 'Planned', 'Termine im primären Kalender': 'Events in the primary calendar', 'Ohne Titel': 'Untitled', 'Lernen': 'Study', 'Morgen': 'Tomorrow',
+  'Session gespeichert': 'Session saved', 'Session eingetragen': 'Session added',
+  'Ohne Titel': 'Untitled', 'Lernen': 'Study', 'Morgen': 'Tomorrow',
   'Noch keine Lernzeit': 'No study time yet', 'Starte den Timer oder trage eine Session nach.': 'Start the timer or add a past session.',
   'Lernzeit erfassen': 'Track study time', 'Ohne Prüfung': 'No exam', 'Datum und Beginn fehlen.': 'Date and start are missing.',
 });

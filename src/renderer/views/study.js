@@ -1,19 +1,18 @@
-// "Lernzeit" — track study time independent of cards: stopwatch or Pomodoro, label what was learned,
-// plan sessions (as events in the primary calendar) and browse the history. Totals also feed the Statistik tab.
+// "Lernzeit" — track study time independent of cards: stopwatch or Pomodoro, label what was learned and browse
+// the history. Totals also feed the Statistik tab.
 // The running timer can be shown full window as the focus mode (views/focus.js): same timer, another view.
-// Entry points for other modules: planSession(prefill), startTimer(mode, meta), enterFocus(), openFinish().
+// Entry points for other modules: startTimer(mode, meta), enterFocus(), openFinish().
 import * as store from '../lib/store.js';
 import { h } from '../lib/render.js';
 import { getLang } from '../lib/i18n.js';
 import * as timer from '../lib/timer.js';
-import { clock, duration, doneSessions, plannedSessions, plannedRange, parseNotes, DEFAULT_POMODORO } from '../lib/study.js';
+import { clock, duration, doneSessions, parseNotes, DEFAULT_POMODORO } from '../lib/study.js';
 import { sharedElement } from '../lib/motion.js';
 import { icon, pageHead, segmented, select, field, openDialog, confirmDialog, toast, emptyState, dot, nav, kbd, statStrip } from './ui.js';
 import { upcomingExams, examName } from './calc.js';
 
 const MODES = [{ value: 'timer', label: 'Timer' }, { value: 'pomodoro', label: 'Pomodoro' }];
 const PHASE_LABEL = { focus: 'Fokus', break: 'Pause', long: 'Lange Pause' };
-const SOURCE_LABEL = { autoplan: 'Autoplan', ritual: 'Abendritual' };
 const HISTORY_LIMIT = 40;
 export const FOCUS_TIME = 'focus-time';
 
@@ -49,32 +48,24 @@ function examOptions(data, keepId = null) {
 }
 const examOf = (data, id) => (id ? data.exams.find((e) => e.id === id) : null);
 const examChip = (data, id) => { const e = examOf(data, id); return e ? h('span', { class: 'lz-exam' }, dot(e.color), h('span', { class: 'ellip' }, examName(e))) : null; };
-const sourceTag = (s) => (SOURCE_LABEL[s.source] ? h('span', { class: 'lz-src', title: 'Geplant von' }, SOURCE_LABEL[s.source]) : null);
 const switchesText = (n) => `${n} Fensterwechsel`;
-const syncCalendar = (data, session) => {
-  // push the change to iCloud soon when the event lives in an iCloud calendar
-  const event = session?.eventId ? data.events.find((e) => e.id === session.eventId) : null;
-  if (event && data.calendars.find((c) => c.id === event.calendarId)?.icloudUrl) nav.syncSoon?.();
-};
 
-/** Create or edit a session. kind: 'planned' (also a calendar event) or 'done' (tracked or entered by hand). */
-function sessionDialog({ session = null, kind = session?.status || 'done', preset = {} } = {}) {
+/** Enter a past session by hand, or edit one from the history. */
+function sessionDialog({ session = null } = {}) {
   const data = store.getData();
-  const planned = kind === 'planned';
-  const range = session ? (planned ? plannedRange(data, session) : { start: new Date(session.start), end: new Date(session.end) }) : null;
   const now = new Date();
-  const startDefault = range?.start || (preset.start ? new Date(preset.start) : null) || (planned ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours() + 1) : new Date(now.getTime() - 60 * 60000));
-  const minutesDefault = session ? Math.max(1, Math.round((planned ? (range.end - range.start) / 1000 : session.seconds) / 60)) : preset.minutes || 60;
+  const startDefault = session ? new Date(session.start) : new Date(now.getTime() - 60 * 60000);
+  const minutesDefault = session ? Math.max(1, Math.round(session.seconds / 60)) : 60;
 
-  const title = h('input', { class: 'input', type: 'text', maxlength: '240', value: session?.title ?? preset.title ?? '', placeholder: 'z. B. Analysis, Kapitel 4', 'aria-label': 'Titel' });
-  const exam = select({ options: examOptions(data, session?.examId ?? preset.examId), value: session?.examId ?? preset.examId ?? '', ariaLabel: 'Prüfung' });
+  const title = h('input', { class: 'input', type: 'text', maxlength: '240', value: session?.title ?? '', placeholder: 'z. B. Analysis, Kapitel 4', 'aria-label': 'Titel' });
+  const exam = select({ options: examOptions(data, session?.examId), value: session?.examId ?? '', ariaLabel: 'Prüfung' });
   const date = h('input', { class: 'input', type: 'date', value: ymd(startDefault), 'aria-label': 'Datum' });
   const time = h('input', { class: 'input', type: 'time', value: hm(startDefault), 'aria-label': 'Beginn' });
   const minutes = h('input', { class: 'input', type: 'number', min: '1', max: '1440', step: '5', value: String(minutesDefault), 'aria-label': 'Dauer in Minuten' });
-  const notes = h('textarea', { class: 'input lz-textarea', rows: 4, maxlength: '4000', 'aria-label': planned ? 'Was du lernen willst' : 'Was du gelernt hast' });
-  notes.value = session?.notes ?? preset.notes ?? '';
+  const notes = h('textarea', { class: 'input lz-textarea', rows: 4, maxlength: '4000', 'aria-label': 'Was du gelernt hast' });
+  notes.value = session?.notes ?? '';
   // focus mode data of a finished session: notes stay editable, the switch count is shown
-  const hasFocus = !planned && session && (session.focusNote || session.switches);
+  const hasFocus = session && (session.focusNote || session.switches);
   const focusNote = hasFocus ? h('textarea', { class: 'input lz-textarea mono', rows: 4, maxlength: '4000', 'aria-label': 'Notizen aus dem Fokusmodus' }) : null;
   if (focusNote) focusNote.value = session.focusNote || '';
   const err = h('div', { class: 'small lz-err', role: 'alert' });
@@ -86,45 +77,39 @@ function sessionDialog({ session = null, kind = session?.status || 'done', prese
     if (!(mins >= 1 && mins <= 1440)) { err.textContent = 'Dauer: 1 bis 1440 Minuten.'; minutes.classList.add('invalid'); return; }
     const start = at(date.value, time.value);
     const fields = {
-      title: title.value, notes: notes.value, examId: exam.value || null, status: planned ? 'planned' : 'done',
+      title: title.value, notes: notes.value, examId: exam.value || null, status: 'done',
       start, end: new Date(start.getTime() + mins * 60000), seconds: mins * 60, mode: session?.mode || 'manual',
     };
     if (focusNote) fields.focusNote = focusNote.value;
-    if (!session && preset.source) fields.source = preset.source;
     try {
-      const saved = session ? store.updateStudySession(session.id, fields) : store.addStudySession(fields);
-      if (planned) syncCalendar(store.getData(), saved);
+      if (session) store.updateStudySession(session.id, fields); else store.addStudySession(fields);
     } catch (e) { err.textContent = e.message; return; }
     dlg.close();
-    toast(session ? 'Session gespeichert' : planned ? 'Session geplant' : 'Session eingetragen');
+    toast(session ? 'Session gespeichert' : 'Session eingetragen');
   };
   const remove = async () => {
-    const ok = await confirmDialog({ title: 'Session löschen?', message: planned ? 'Die geplante Session und ihr Kalendereintrag werden gelöscht.' : 'Die Session wird aus dem Verlauf gelöscht.', confirmLabel: 'Löschen', danger: true });
+    const ok = await confirmDialog({ title: 'Session löschen?', message: 'Die Session wird aus dem Verlauf gelöscht.', confirmLabel: 'Löschen', danger: true });
     if (!ok) return;
-    syncCalendar(data, session);
     store.deleteStudySession(session.id);
     dlg.close();
   };
 
-  const subtitle = planned
-    ? ['Erscheint als Termin im primären Kalender.', SOURCE_LABEL[session?.source] ? `Geplant von ${SOURCE_LABEL[session.source]}.` : ''].filter(Boolean).join(' ')
-    : session?.switches ? switchesText(session.switches) : '';
   dlg = openDialog({
-    title: session ? (planned ? 'Geplante Session bearbeiten' : 'Session bearbeiten') : planned ? 'Session planen' : 'Session nachtragen',
-    subtitle,
+    title: session ? 'Session bearbeiten' : 'Session nachtragen',
+    subtitle: session?.switches ? switchesText(session.switches) : '',
     width: 520,
     body: h('div', { class: 'lz-form' },
       field('Titel', title),
       field('Prüfung', exam.el),
       h('div', { class: 'lz-form-row' }, field('Datum', date), field('Beginn', time), field('Dauer (Min.)', minutes)),
-      field(planned ? 'Was willst du lernen?' : 'Was hast du gelernt?', notes),
+      field('Was hast du gelernt?', notes),
       focusNote ? field('Notizen aus dem Fokusmodus', focusNote, { hint: session.switches ? switchesText(session.switches) : '' }) : null,
       err),
     footer: [
       session ? h('button', { class: 'btn ghost danger', type: 'button', onClick: remove }, 'Löschen') : null,
       h('span', { class: 'spacer' }),
       h('button', { class: 'btn', type: 'button', onClick: () => dlg.close() }, 'Abbrechen'),
-      h('button', { class: 'btn primary', type: 'button', onClick: save }, session ? 'Speichern' : planned ? 'Planen' : 'Eintragen'),
+      h('button', { class: 'btn primary', type: 'button', onClick: save }, session ? 'Speichern' : 'Eintragen'),
     ],
     focus: 'input',
   });
@@ -134,12 +119,11 @@ function sessionDialog({ session = null, kind = session?.status || 'done', prese
 /** After "Beenden": name the session, say what was learned, adjust the time if the timer ran too long. */
 function finishDialog(result) {
   const data = store.getData();
-  const plannedRow = result.meta.plannedId ? data.studysessions.find((s) => s.id === result.meta.plannedId && s.status === 'planned') : null;
-  const title = h('input', { class: 'input', type: 'text', maxlength: '240', value: result.meta.title || plannedRow?.title || '', placeholder: 'z. B. Analysis, Kapitel 4', 'aria-label': 'Titel' });
-  const exam = select({ options: examOptions(data, result.meta.examId || plannedRow?.examId), value: result.meta.examId || plannedRow?.examId || '', ariaLabel: 'Prüfung' });
+  const title = h('input', { class: 'input', type: 'text', maxlength: '240', value: result.meta.title || '', placeholder: 'z. B. Analysis, Kapitel 4', 'aria-label': 'Titel' });
+  const exam = select({ options: examOptions(data, result.meta.examId), value: result.meta.examId || '', ariaLabel: 'Prüfung' });
   const minutes = h('input', { class: 'input', type: 'number', min: '0', max: '1440', value: String(Math.max(0, Math.round(result.seconds / 60))), 'aria-label': 'Dauer in Minuten' });
   const notes = h('textarea', { class: 'input lz-textarea', rows: 4, maxlength: '4000', 'aria-label': 'Was du gelernt hast' });
-  notes.value = result.meta.notes || plannedRow?.notes || '';
+  notes.value = result.meta.notes || '';
   const switches = Number(result.meta.switches) || 0;
   const hasFocus = !!(result.meta.focusNote || result.meta.focus);
   const focusNote = hasFocus ? h('textarea', { class: 'input lz-textarea mono', rows: 4, maxlength: '4000', 'aria-label': 'Notizen aus dem Fokusmodus' }) : null;
@@ -159,7 +143,7 @@ function finishDialog(result) {
     if (focusNote) fields.focusNote = focusNote.value;
     if (hasFocus || switches) fields.switches = switches;
     try {
-      if (plannedRow) store.updateStudySession(plannedRow.id, fields); else store.addStudySession(fields);
+      store.addStudySession(fields);
     } catch (e) { err.textContent = e.message; return; }
     state.title = ''; state.examId = null;
     timer.clear();
@@ -188,13 +172,10 @@ function finishDialog(result) {
 }
 
 // ---------------------------------------------------------------- entry points
-/** Open the «Session planen» dialog. prefill: { title, examId, notes, start (Date|ISO), minutes, source }. */
-export function planSession(prefill = {}) { return sessionDialog({ kind: 'planned', preset: prefill || {} }); }
-
-/** Start the timer ('timer' | 'pomodoro'). meta: { title, examId, notes, plannedId }. false when a timer already runs. */
+/** Start the timer ('timer' | 'pomodoro'). meta: { title, examId, notes }. false when a timer already runs. */
 export function startTimer(mode = 'pomodoro', meta = {}) {
   if (timer.getTimer()) { toast('Es läuft bereits ein Timer.'); return false; }
-  timer.start(mode === 'timer' ? 'timer' : 'pomodoro', { title: '', examId: null, notes: '', plannedId: null, ...meta });
+  timer.start(mode === 'timer' ? 'timer' : 'pomodoro', { title: '', examId: null, notes: '', ...meta });
   return true;
 }
 
@@ -216,9 +197,6 @@ export function mount(params = {}) {
   const data = store.getData();
   const now = new Date();
   const done = doneSessions(data.studysessions).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
-  const planned = plannedSessions(data.studysessions)
-    .map((s) => ({ s, ...plannedRange(data, s) }))
-    .sort((a, b) => a.start - b.start);
 
   // a new timer cannot be started for an exam that has passed
   if (state.examId && !upcomingExams(data).some((e) => e.id === state.examId)) state.examId = null;
@@ -229,14 +207,12 @@ export function mount(params = {}) {
   const secondsToday = done.filter((s) => ymd(new Date(s.start)) === todayKey).reduce((sum, s) => sum + s.seconds, 0);
   const week = done.filter((s) => new Date(s.start) >= weekStart);
   const secondsWeek = week.reduce((sum, s) => sum + s.seconds, 0);
-  const upcoming = planned.filter((p) => p.end >= now);
 
   const head = pageHead({
     eyebrow: new Intl.DateTimeFormat(locale(), { weekday: 'long', day: 'numeric', month: 'long' }).format(now),
     title: 'Lernzeit',
     actions: [
-      h('button', { class: 'btn', type: 'button', onClick: () => sessionDialog({ kind: 'done' }) }, icon('plus', 14), 'Nachtragen'),
-      h('button', { class: 'btn', type: 'button', 'data-action': 'plan-session', onClick: () => planSession({ examId: state.examId }) }, icon('calendar', 14), 'Session planen'),
+      h('button', { class: 'btn', type: 'button', onClick: () => sessionDialog() }, icon('plus', 14), 'Nachtragen'),
     ],
   });
 
@@ -244,7 +220,6 @@ export function mount(params = {}) {
     { label: 'Heute', value: hours(secondsToday), unit: 'h' },
     { label: 'Diese Woche', value: hours(secondsWeek), unit: 'h' },
     { label: 'Sessions', value: week.length, unit: 'diese Woche', count: week.length },
-    { label: 'Geplant', value: upcoming.length, unit: upcoming.length === 1 ? 'Session' : 'Sessions', count: upcoming.length },
   ]);
 
   // ------------------------------------------------------------------ timer card
@@ -367,23 +342,6 @@ export function mount(params = {}) {
   paintCard(true);
   const off = timer.onTimer(() => paintCard());
 
-  // ------------------------------------------------------------------ planned
-  const plannedPanel = planned.length ? h('section', { class: 'panel lz-panel' },
-    h('div', { class: 'panel-head' }, h('h2', null, 'Geplant'), h('span', { class: 'small' }, 'im Kalender')),
-    h('div', { class: 'lz-list' }, planned.map(({ s, start, end }) => {
-      const missed = end < now;
-      return h('div', { class: `lz-row planned ${missed ? 'missed' : ''}` },
-        h('button', { class: 'lz-row-main', type: 'button', onClick: () => sessionDialog({ session: s }) },
-          h('span', { class: 'lz-when' }, h('b', null, dayLabel(start, now)), h('span', { class: 'tnum' }, `${hm(start)}–${hm(end)}`)),
-          h('span', { class: 'lz-what' },
-            h('span', { class: 'lz-name-line' }, h('span', { class: 'lz-name ellip' }, s.title || 'Lernen'), sourceTag(s)),
-            h('span', { class: 'lz-sub-line' }, examChip(data, s.examId), s.notes ? h('span', { class: 'lz-note ellip' }, s.notes) : null)),
-          h('span', { class: 'lz-dur tnum' }, duration((end - start) / 1000))),
-        h('button', { class: 'btn sm soft', type: 'button', disabled: !!timer.getTimer(), onClick: () => {
-          if (startTimer(state.mode, { title: s.title, examId: s.examId, notes: s.notes, plannedId: s.id })) document.getElementById('content')?.scrollTo({ top: 0, behavior: 'smooth' });
-        } }, icon('play', 12), 'Starten'));
-    }))) : null;
-
   // ------------------------------------------------------------------ history
   const groups = new Map();
   for (const s of done.slice(0, HISTORY_LIMIT)) {
@@ -400,7 +358,7 @@ export function mount(params = {}) {
           h('button', { class: 'lz-row-main', type: 'button', onClick: () => sessionDialog({ session: s }) },
             h('span', { class: 'lz-when' }, h('span', { class: 'tnum' }, `${hm(new Date(s.start))}–${hm(new Date(s.end))}`), s.mode === 'pomodoro' ? h('span', { class: 'lz-tag' }, 'Pomodoro') : null),
             h('span', { class: 'lz-what' },
-              h('span', { class: 'lz-name-line' }, h('span', { class: 'lz-name ellip' }, s.title || 'Ohne Titel'), sourceTag(s)),
+              h('span', { class: 'lz-name-line' }, h('span', { class: 'lz-name ellip' }, s.title || 'Ohne Titel')),
               h('span', { class: 'lz-sub-line' }, examChip(data, s.examId),
                 s.focusNote ? h('span', { class: 'lz-mark', title: 'Notizen aus dem Fokusmodus' }, icon('edit', 11), parseNotes(s.focusNote).length) : null,
                 s.switches ? h('span', { class: 'lz-mark tnum', title: switchesText(s.switches) }, icon('repeat', 11), s.switches) : null,
@@ -409,8 +367,7 @@ export function mount(params = {}) {
       ]))
       : emptyState({ iconName: 'timer', title: 'Noch keine Lernzeit', text: 'Starte den Timer oder trage eine Session nach.' }));
 
-  const el = h('div', { class: 'page lz-page' }, head, card, strip, plannedPanel, historyPanel);
-  if (params.plan && params._fresh !== false) setTimeout(() => planSession({ examId: params.examId || null }), 0);
+  const el = h('div', { class: 'page lz-page' }, head, card, strip, historyPanel);
   return {
     el,
     destroy: off,

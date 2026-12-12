@@ -9,7 +9,7 @@ const SHELL_EN = {
   'Planen': 'Plan', 'Ich': 'Me', 'Lernzeit': 'Study time', 'Check-in': 'Check-in', 'Modus': 'Mode',
   'Suchen oder Befehl eingeben': 'Search or type a command', 'Suchen oder Befehl eingeben …': 'Search or type a command …',
   'Aktionen': 'Actions', 'Gehe zu': 'Go to', 'Karten': 'Cards', 'wählen': 'select', 'ausführen': 'run', 'Assistent fragen': 'Ask the assistant',
-  'Pomodoro starten': 'Start Pomodoro', 'Freien Timer starten': 'Start free timer', 'Lernblock planen': 'Plan a study block',
+  'Pomodoro starten': 'Start Pomodoro', 'Freien Timer starten': 'Start free timer',
   'Assistent öffnen': 'Open assistant', 'Probeklausur': 'Mock exam', 'Fokusmodus': 'Focus mode',
   'Stil: Graphit': 'Style: Graphit', 'Stil: Aurora': 'Style: Aurora', 'Stil: Bento': 'Style: Bento',
   'Modus: Hell': 'Mode: Light', 'Modus: Dunkel': 'Mode: Dark', 'Modus: System': 'Mode: System',

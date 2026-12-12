@@ -73,7 +73,7 @@ export const phaseText = (phase) => PHASE_TEXT[phase];
 export function getPomodoro() { return normPomodoro(read(CONFIG_KEY) || DEFAULT_POMODORO); }
 export function setPomodoro(config) { const clean = normPomodoro(config); write(CONFIG_KEY, clean); emit(); return clean; }
 
-/** meta: { title, notes, examId, plannedId } – what the session is about; editable while the timer runs. */
+/** meta: { title, notes, examId } – what the session is about; editable while the timer runs. */
 export function start(mode, meta = {}) {
   load();
   timer = { ...startTimer({ mode, config: getPomodoro(), now: Date.now() }), meta };

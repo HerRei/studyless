@@ -160,7 +160,7 @@ import { registerCommands } from './search.js';
 const off = registerCommands(() => [{ id: 'quiz.start', label: 'Probeklausur starten', sub: '· Statistik K1', icon: 'quiz', keys: 'mod+shift+p', keywords: 'quiz test', section: 'Aktionen', run: () => nav.go('quiz') }]);
 ```
 
-Die Funktion wird bei jedem Öffnen aufgerufen. Eingebaut: Pomodoro/Timer (Zahl im Text = Minuten, übrige Wörter wählen die Prüfung: «timer 25 statistik»), Lernblock planen, Lernen starten, neue Karte/Deck, Import, Assistent, Probeklausur, Fokusmodus, Check-in, Abendritual, Sync, Stil- und Modus-Wechsel, Gehe-zu; dazu Suche über Decks, Prüfungen, Karten. ↑↓ wählen, ↵ ausführen, Tab übergibt den Text an den Assistenten, Esc schliesst.
+Die Funktion wird bei jedem Öffnen aufgerufen. Eingebaut: Pomodoro/Timer (Zahl im Text = Minuten, übrige Wörter wählen die Prüfung: «timer 25 statistik»), Lernen starten, neue Karte/Deck, Import, Assistent, Probeklausur, Fokusmodus, Check-in, Abendritual, Sync, Stil- und Modus-Wechsel, Gehe-zu; dazu Suche über Decks, Prüfungen, Karten. ↑↓ wählen, ↵ ausführen, Tab übergibt den Text an den Assistenten, Esc schliesst.
 
 ## 8. Lernsitzung
 

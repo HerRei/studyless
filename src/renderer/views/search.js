@@ -49,7 +49,7 @@ function builtinCommands(data, query) {
   const rest = words.filter((w) => !/^\d+$/.test(w) && !/^(timer|pomodoro|starten|start|min\.?|minuten|lernblock|planen)$/.test(w));
   const exam = matchExam(data, rest);
   const examSub = exam ? `${examName(exam)}` : '';
-  const meta = exam ? { title: examName(exam), examId: exam.id, notes: '', plannedId: null } : { title: '', examId: null, notes: '', plannedId: null };
+  const meta = exam ? { title: examName(exam), examId: exam.id, notes: '' } : { title: '', examId: null, notes: '' };
   const pomo = timer.getPomodoro();
   const focusMin = Number.isFinite(minutes) && minutes > 0 ? Math.min(180, minutes) : pomo.focusMin;
   const startTimer = (mode) => () => {
@@ -61,7 +61,6 @@ function builtinCommands(data, query) {
   const cmds = [
     { id: 'timer.pomodoro', icon: 'play', label: `Pomodoro ${focusMin} Min. starten`, sub: examSub, keywords: 'timer pomodoro fokus starten lernzeit', run: startTimer('pomodoro') },
     { id: 'timer.free', icon: 'timer', label: 'Freien Timer starten', sub: examSub, keywords: 'timer stoppuhr starten lernzeit', run: startTimer('timer') },
-    { id: 'plan.block', icon: 'plus', label: 'Lernblock planen', sub: examSub, keywords: 'session planen kalender lernblock', run: () => import('./study.js').then((m) => m.planSession(exam ? { examId: exam.id } : {})).catch((e) => console.error(e)) },
     { id: 'session.start', icon: 'layers', label: 'Lernen starten', keywords: 'lernen sitzung karten fällig', run: () => nav.startSession({}) },
     { id: 'card.new', icon: 'plus', label: 'Neue Karte', keys: 'mod+n', keywords: 'karte erstellen', run: () => nav.go('decks', { newCard: true }) },
     { id: 'deck.new', icon: 'plus', label: 'Neues Deck', keywords: 'deck erstellen', run: () => nav.go('decks', { newDeck: true }) },
@@ -133,7 +132,7 @@ export function openSearch(initial = '') {
       const go = goTo.filter((g) => score(g.label, textTokens) >= 0).map((g) => ({ ...g, cmd: true, run: () => nav.go(g.id) }));
       if (go.length) sections.push({ title: 'Gehe zu', items: go });
     } else {
-      sections.push({ title: 'Aktionen', items: all.filter((c) => ['session.start', 'timer.pomodoro', 'plan.block', 'import', 'assistant'].includes(c.id) || c.pinned).map((c) => ({ ...c, cmd: true })) });
+      sections.push({ title: 'Aktionen', items: all.filter((c) => ['session.start', 'timer.pomodoro', 'import', 'assistant'].includes(c.id) || c.pinned).map((c) => ({ ...c, cmd: true })) });
       sections.push({ title: 'Gehe zu', items: goTo.map((g) => ({ ...g, cmd: true, run: () => nav.go(g.id) })) });
     }
     const decks = data.decks
