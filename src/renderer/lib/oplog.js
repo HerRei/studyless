@@ -282,6 +282,18 @@ export function legacyBaselineConflicts(localOps, remoteOps) {
   return [...conflicts].sort();
 }
 
+/**
+ * Hand this device's operations to another device id: pairing with a token the server issued for that id. Only for
+ * data that never synced (its operations were never sent anywhere), or the server would get the same changes twice.
+ * Returns the rebuilt profile; `data` is left as it was.
+ */
+export function reassignDevice(data, from, to) {
+  if (!ID.test(from || '') || !ID.test(to || '')) throw new TypeError('Invalid device id');
+  const ops = (data.ops || []).map((op) => (op.deviceId !== from ? op
+    : { ...op, deviceId: to, ...(op.hlc?.deviceId === from ? { hlc: { ...op.hlc, deviceId: to } } : {}) }));
+  return applyOperations({ ...data, ops }, ops, { localTheme: data.settings?.theme });
+}
+
 export function applyOperations(base, operations, { localTheme = base?.settings?.theme || 'system' } = {}) {
   const ops = mergeOperations(operations);
   const records = Object.fromEntries(ENTITY_TYPES.map((t) => [t, new Map()]));

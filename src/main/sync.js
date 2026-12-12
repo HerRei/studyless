@@ -55,4 +55,32 @@ async function health({ url, token, deviceId, allowHttpLoopback = false, require
   const body = await response.json().catch(() => ({}));
   return { ok: body?.ok === true, version: typeof body?.version === 'string' ? body.version.slice(0, 40) : null, schema: Number.isInteger(body?.schema) ? body.schema : 2 };
 }
-module.exports = { validateSyncUrl, pullPage, pushOperations, health, safeMessage, MAX_OPS };
+const TOKEN = /^[A-Za-z0-9._~-]{32,256}$/;
+const DEVICE_ID = /^[\w:-]{1,180}$/;
+/**
+ * The pairing link `node server/cli.js provision` prints when SYNC_URL is set (the one the iPhone app opens):
+ * studyless://pair?server=<address>#token=<token>. Accepts it anywhere in pasted text. Returns {url, token};
+ * the address is not checked here (validateSyncUrl does that with the caller's rules).
+ */
+function parsePairLink(text) {
+  const match = /studyless:\/\/pair[^\s<>"']*/i.exec(String(text || ''));
+  if (!match) throw new Error('Kein Pairing-Link gefunden (studyless://pair?server=…#token=…)');
+  let link;
+  try { link = new URL(match[0]); } catch (_) { throw new Error('Pairing-Link ist ungültig'); }
+  const fragment = new URLSearchParams(link.hash.replace(/^#/, ''));
+  const url = (link.searchParams.get('server') || '').trim();
+  const token = (fragment.get('token') || link.searchParams.get('token') || '').trim();
+  if (!url) throw new Error('Im Pairing-Link fehlt die Server-Adresse');
+  if (!TOKEN.test(token)) throw new Error('Im Pairing-Link fehlt ein gültiges Gerätetoken');
+  return { url, token };
+}
+/** POST /dashboard/pair: the device id the server issued this token for. */
+async function pairDevice({ url, token, allowHttpLoopback = false, requireTailnet = false }) {
+  const base = validateSyncUrl(url, { allowHttpLoopback, requireTailnet });
+  const response = await request(`${base}/dashboard/pair`, { method: 'POST', body: JSON.stringify({ token }) });
+  if (!response.ok) throw Object.assign(new Error('pair failed'), { status: response.status });
+  const body = await response.json().catch(() => ({}));
+  if (typeof body?.deviceId !== 'string' || !DEVICE_ID.test(body.deviceId)) throw new Error('Invalid pair response');
+  return { url: base, deviceId: body.deviceId };
+}
+module.exports = { validateSyncUrl, pullPage, pushOperations, health, safeMessage, parsePairLink, pairDevice, MAX_OPS };

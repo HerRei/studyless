@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { applyOperations, mergeOperations } from '../src/renderer/lib/oplog.js';
+import { applyOperations, mergeOperations, reassignDevice } from '../src/renderer/lib/oplog.js';
 import { runSyncCycle } from '../src/renderer/lib/sync-controller.js';
 import { CliError, backup, deviceId, lock, notRunning, readData, writeAtomic } from './datafile.mjs';
 
@@ -47,13 +47,8 @@ function adoptDeviceId(dir, from, to) {
     throw new CliError('OTHER_DEVICE', `This data already syncs as "${from}", but the token belongs to "${to}". On the server, create a token for this device: node server/cli.js provision ${from} <name>`);
   }
   const data = readData(dir);
-  for (const op of data.ops) {
-    if (op.deviceId !== from) continue;
-    op.deviceId = to;
-    if (op.hlc?.deviceId === from) op.hlc.deviceId = to;
-  }
   backup(dir);
-  writeAtomic(dir, applyOperations(data, data.ops, { localTheme: data.settings.theme }));
+  writeAtomic(dir, reassignDevice(data, from, to));
   writePrivate(fileIn(dir, 'device.json'), { deviceId: to });
 }
 
@@ -62,14 +57,7 @@ export async function connect(dir, { url, token }) {
   let base;
   try { base = client.validateSyncUrl(url, URL_RULES); } catch (e) { throw new CliError('INVALID', e.message); }
   let serverId;
-  try {
-    const res = await fetch(`${base}/dashboard/pair`, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
-      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }),
-    });
-    if (!res.ok) throw Object.assign(new Error('pair failed'), { status: res.status });
-    serverId = (await res.json()).deviceId;
-  } catch (e) { throw syncError(e); }
+  try { serverId = (await client.pairDevice({ url: base, token, ...URL_RULES })).deviceId; } catch (e) { throw syncError(e); }
 
   notRunning(dir);
   const release = lock(dir);
