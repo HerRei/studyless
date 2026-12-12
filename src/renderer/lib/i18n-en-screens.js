@@ -65,7 +65,6 @@ export default {
   'bis': 'to',
   'Falsche Quizantworten früher fällig': 'Wrong quiz answers due sooner',
   'Probeklausur.': 'Mock exam.',
-  'Modell Abendritual': 'Evening ritual model',
   'Für das Gerätetoken.': 'For the device token.',
   'HTTPS im Tailnet.': 'HTTPS inside the tailnet.',
   'Leer lassen behält das gespeicherte.': 'Leave empty to keep the stored one.',
@@ -113,6 +112,9 @@ export default {
   'Du kannst das auch später unter Einstellungen → Assistent einrichten.': 'You can also set this up later under Settings → Assistant.',
   'Im Browser richtest du den Assistenten unter Einstellungen → Assistent ein.': 'In the browser, set up the assistant under Settings → Assistant.',
   'Speichere …': 'Saving …', 'API-Key gespeichert': 'API key saved', 'API-Key bleibt nur bis zum Beenden aktiv': 'API key stays active only until you quit',
+  // general words used across screens
+  'Öffnen': 'Open', 'Fortsetzen': 'Resume', 'Erledigt': 'Done', 'Offen': 'Open', 'Weiter': 'Next', 'Später': 'Later',
+  'Zurück': 'Back', 'Fertig': 'Done', 'Änderungen': 'Changes', 'Änderung': 'Change', 'Neu': 'New',
 };
 
 export const patterns = [

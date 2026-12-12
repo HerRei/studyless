@@ -188,8 +188,8 @@ html[data-platform="darwin"][data-style="bento"] .titlebar { padding-left: 84px;
 ::view-transition-old(page) { animation: fadeOut var(--dur-fast) linear both; }
 ::view-transition-new(page) { animation: viewIn var(--dur-settle) var(--ease-settle) both; }
 ::view-transition-group(page) { animation-duration: var(--dur-settle); }
-/* shared elements across screens (Heute → Lernsitzung → Zusammenfassung, Probeklausur → Ergebnis, Abendritual) */
-::view-transition-group(session-progress), ::view-transition-group(session-card), ::view-transition-group(quiz-result), ::view-transition-group(ritual-stages) { animation-duration: var(--dur-settle); animation-timing-function: var(--ease-settle); }
+/* shared elements across screens (Heute → Lernsitzung → Zusammenfassung, Probeklausur → Ergebnis) */
+::view-transition-group(session-progress), ::view-transition-group(session-card), ::view-transition-group(quiz-result) { animation-duration: var(--dur-settle); animation-timing-function: var(--ease-settle); }
 ::view-transition-old(session-progress), ::view-transition-new(session-progress), ::view-transition-old(session-card), ::view-transition-new(session-card), ::view-transition-old(quiz-result), ::view-transition-new(quiz-result) { height: 100%; width: 100%; object-fit: fill; animation-duration: calc(var(--dur-settle) * .7); }
 .view-enter { animation: viewIn var(--dur-settle) var(--ease-settle) both; }
 

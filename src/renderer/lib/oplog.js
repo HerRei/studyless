@@ -9,7 +9,9 @@ export const CALENDAR_ENTITIES = new Set(['calendars', 'events', 'blocks']);
 export const CHECKIN_ENTITIES = new Set(['checkins']);
 /** Study sessions: unknown to a pre-2.6 sync server, held back the same way. */
 export const STUDY_ENTITIES = new Set(['studysessions']);
-/** Studyless 3.0: entities and fields a pre-3.0 sync server does not know; clients hold their ops back until the server reports schema 3. */
+/** Studyless 3.0: entities and fields a pre-3.0 sync server does not know; clients hold their ops back until the server reports schema 3.
+ * dayreviews, settings.ritualModel and the studysessions source 'ritual' belong to the removed evening review (Abendritual):
+ * the app no longer writes them, but they stay valid so logs and devices from older versions keep syncing. */
 export const V3_ENTITIES = new Set(['dayreviews', 'quizzes', 'quizresults', 'blobs']);
 export const V3_FIELDS = {
   exams: new Set(['retention']),

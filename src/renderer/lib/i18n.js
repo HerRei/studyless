@@ -10,7 +10,7 @@ const SHELL_EN = {
   'Suchen oder Befehl eingeben': 'Search or type a command', 'Suchen oder Befehl eingeben …': 'Search or type a command …',
   'Aktionen': 'Actions', 'Gehe zu': 'Go to', 'Karten': 'Cards', 'wählen': 'select', 'ausführen': 'run', 'Assistent fragen': 'Ask the assistant',
   'Pomodoro starten': 'Start Pomodoro', 'Freien Timer starten': 'Start free timer', 'Lernblock planen': 'Plan a study block',
-  'Assistent öffnen': 'Open assistant', 'Probeklausur': 'Mock exam', 'Fokusmodus': 'Focus mode', 'Abendritual': 'Evening review',
+  'Assistent öffnen': 'Open assistant', 'Probeklausur': 'Mock exam', 'Fokusmodus': 'Focus mode',
   'Stil: Graphit': 'Style: Graphit', 'Stil: Aurora': 'Style: Aurora', 'Stil: Bento': 'Style: Bento',
   'Modus: Hell': 'Mode: Light', 'Modus: Dunkel': 'Mode: Dark', 'Modus: System': 'Mode: System',
   'Neue Karte': 'New card', 'Neues Deck': 'New deck', 'Karten importieren': 'Import cards', 'Synchronisieren': 'Sync',
@@ -27,7 +27,7 @@ const SHELL_EN = {
   'bewerten': 'rate', 'rückgängig': 'undo', 'bearbeiten': 'edit', 'zeigen': 'show', 'verdecken': 'hide',
 };
 /** Optional per-strand dictionaries (wave 2). A missing file is not an error. */
-export const EXTRA_MODULES = ['screens', 'planning', 'evening', 'occlusion', 'quiz', 'focus', 'gaps'];
+export const EXTRA_MODULES = ['screens', 'planning', 'occlusion', 'quiz', 'focus', 'gaps'];
 export const EN = { ...BASE_EN, ...SHELL_EN };
 export const PATTERNS = [...BASE_PATTERNS];
 let extrasLoaded = null;

@@ -86,7 +86,7 @@ const browserPath = [process.env.PLAYWRIGHT_CHROMIUM, '/opt/pw-browsers/chromium
         }
       }
       // wave-2 routes and the statistics at every width: no horizontal scrolling
-      for (const route of ['quiz', 'focus', 'evening', 'stats']) {
+      for (const route of ['quiz', 'focus', 'stats']) {
         await page.evaluate((r) => import('/dashboard/app/views/ui.js').then((m) => m.nav.go(r, {})), route);
         await page.waitForTimeout(700);
         const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

@@ -36,11 +36,11 @@ applyAppearance();
 const api = window.api;
 const VIEWS = { today, agenda, decks, calendar, todos, weekplan, checkin, study, assistant, stats, settings, session, import: importScreen, welcome: onboarding };
 /** Wave-2 routes, loaded on first use. Contract: export render(container, params) and optionally destroy(). */
-const LAZY = { quiz: './views/quiz.js', focus: './views/focus.js', evening: './views/evening.js' };
+const LAZY = { quiz: './views/quiz.js', focus: './views/focus.js' };
 /** Routes shown full window without the shell. */
 const FULLSCREEN = new Set(['session', 'focus', 'quiz', 'welcome']);
 /** Routes that only exist in profiles using the check-in. */
-const CHECKIN_ROUTES = new Set(['checkin', 'evening']);
+const CHECKIN_ROUTES = new Set(['checkin']);
 
 /** Grouped navigation (canvas): Heute · Lernen · Planen · Ich. */
 export const NAV_GROUPS = [
@@ -413,7 +413,7 @@ window.addEventListener('drop', async (e) => {
 
 // ---------------------------------------------------------------- wave-2 modules
 /** Modules that contribute palette commands; loaded lazily so a broken module never blocks the shell. */
-const INSTALL = ['./views/planning.js', './views/evening.js', './views/occlusion.js', './views/quiz.js', './views/focus.js'];
+const INSTALL = ['./views/planning.js', './views/occlusion.js', './views/quiz.js', './views/focus.js'];
 function installModules() {
   for (const path of INSTALL) {
     import(path).then((m) => m.install?.()).catch((e) => console.error(`install ${path}`, e));

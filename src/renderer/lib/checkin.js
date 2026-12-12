@@ -136,5 +136,5 @@ export function scoreWord(value) {
   return 'Sehr tief';
 }
 
-/** The check-in (with the evening review) only shows in profiles that already use it; a new profile never sees it. */
+/** The check-in only shows in profiles that already use it; a new profile never sees it. */
 export const checkinEnabled = (data) => (data?.checkins?.length || 0) > 0 || (data?.tombstones?.checkins?.length || 0) > 0;

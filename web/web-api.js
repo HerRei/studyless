@@ -14,7 +14,6 @@ const assistantData = (d = {}) => {
     studysessions: rows('studysessions').map((x) => ({ ...x, notes: cut(x.notes, 800), focusNote: cut(x.focusNote, 800) })),
     checkins: rows('checkins'), quizresults: rows('quizresults').map(({ answers, ...r }) => r),
     quizzes: rows('quizzes').map((q) => ({ id: q.id, title: q.title, examId: q.examId, source: q.source, createdAt: q.createdAt, questions: (() => { try { return JSON.stringify(JSON.parse(q.questions || '[]').map(() => 0)); } catch { return '[]'; } })() })),
-    dayreviews: rows('dayreviews').map((r) => ({ id: r.id, date: r.date, status: r.status, note: cut(r.note, 800), items: cut(r.items, 1500) })),
     reviews: rows('reviews').slice(-reviewMax).map((r) => ({ id: r.id, cardId: r.cardId, grade: r.grade, ts: r.ts })),
     cards: rows('cards').slice(0, 8000).map((c) => ({ id: c.id, deckId: c.deckId, front: noImages(c.front).slice(0, textMax), back: noImages(c.back).slice(0, textMax), state: c.state, due: c.due, suspended: !!c.suspended, starred: !!c.starred })),
     insights,
@@ -23,7 +22,7 @@ const assistantData = (d = {}) => {
     const out = build(textMax, reviewMax);
     if (JSON.stringify(out).length < ASSISTANT_BUDGET) return out;
   }
-  return { ...build(60, 0), events: [], dayreviews: [] };
+  return { ...build(60, 0), events: [] };
 };
 (() => {
   'use strict';

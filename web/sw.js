@@ -6,7 +6,6 @@ const SHELL = [
   '/dashboard/app/tokens.css',
   '/dashboard/app/styles/screens.css',
   '/dashboard/app/styles/planning.css',
-  '/dashboard/app/styles/evening.css',
   '/dashboard/app/styles/occlusion.css',
   '/dashboard/app/styles/quiz.css',
   '/dashboard/app/styles/focus.css',

@@ -141,7 +141,7 @@ try {
   if (await page.locator('.content[data-view="checkin"]').count()) throw new Error('check-in reachable in a new profile');
   await page.evaluate(() => import('./lib/store.js').then((m) => import('./lib/checkin.js').then((c) => m.saveCheckin(c.localIso(Date.now()), { mood: 4, energy: 4, tension: 2 }))));
   await page.locator('[data-nav="checkin"]:visible').first().waitFor(); // a profile that uses it keeps it
-  for (const route of ['quiz', 'focus', 'evening']) {
+  for (const route of ['quiz', 'focus']) {
     await go(route);
     await page.waitForTimeout(900);
     await page.keyboard.press('Escape');
@@ -156,7 +156,6 @@ try {
   await page.getByLabel('Lernfenster Beginn').fill('07:30');
   await page.getByLabel('Lernfenster Beginn').press('Tab');
   await page.getByRole('switch', { name: 'Falsche Quizantworten früher fällig' }).click();
-  await page.getByLabel('Modell Abendritual').waitFor();
   const s = await page.evaluate(() => import('./lib/store.js').then((m) => m.settings()));
   if (s.studyWindowStart !== '07:30' || s.quizBoost !== true) throw new Error(`settings not saved: ${JSON.stringify({ start: s.studyWindowStart, boost: s.quizBoost })}`);
   await shot('settings');

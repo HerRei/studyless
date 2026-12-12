@@ -411,22 +411,10 @@ export function deleteStudySession(id) {
   return deleteRow('studysessions', id);
 }
 
-// ---- evening review, quizzes, blobs (Studyless 3.0) -----------------------------------------------------------
+// ---- quizzes, blobs (Studyless 3.0) -----------------------------------------------------------
 /** Callers may pass arrays or objects for JSON columns; the log stores them as strings. */
 const jsonFields = (fields, keys) => Object.fromEntries(Object.entries(fields || {}).map(([k, v]) => [k, keys.includes(k) && typeof v !== 'string' ? JSON.stringify(v) : v]));
-const DAYREVIEW_JSON = ['items', 'changes'], QUIZ_JSON = ['deckIds', 'questions'], RESULT_JSON = ['answers', 'config'];
-/** Create or complete the review of one day (id = ISO date) and write it to disk immediately, so a draft survives a crash. */
-export async function saveDayReview(date, patch = {}) {
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('Ungültiges Datum');
-  const { id, date: _date, createdAt, ...rest } = patch || {};
-  const fields = jsonFields(rest, DAYREVIEW_JSON);
-  const row = data.dayreviews.some((r) => r.id === date)
-    ? updateRow('dayreviews', date, fields)
-    : addRow('dayreviews', { id: date, date, items: '[]', note: '', status: 'draft', aiStatus: '', changes: '[]', ...fields });
-  await flush();
-  return row;
-}
-export const dayReviewFor = (date) => data.dayreviews.find((r) => r.id === date);
+const QUIZ_JSON = ['deckIds', 'questions'], RESULT_JSON = ['answers', 'config'];
 export const addQuiz = (fields) => addRow('quizzes', { title: '', source: 'upload', examId: null, cacheKey: '', ...jsonFields({ deckIds: [], questions: [], ...fields }, QUIZ_JSON) });
 export const updateQuiz = (id, patch) => updateRow('quizzes', id, jsonFields(patch, QUIZ_JSON));
 export const deleteQuiz = (id) => deleteRow('quizzes', id);

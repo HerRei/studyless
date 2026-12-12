@@ -279,7 +279,7 @@ function registerIpc() {
     } catch (e) { throw new Error(e.safeMessage || 'Assistent momentan nicht erreichbar'); }
   });
 
-  // Generic AI channel (Abendritual, Probeklausur): same key, endpoint and GPT-6 handling as the assistant.
+  // Generic AI channel (Probeklausur): same key, endpoint and GPT-6 handling as the assistant.
   function aiSetup() {
     const cfg = (() => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'assistant-config.json'), 'utf8')); } catch (_) { return {}; } })();
     let key = syncSecretSession.apiKey;

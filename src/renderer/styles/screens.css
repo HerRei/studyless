@@ -333,7 +333,7 @@ button.sx-row:hover { background: var(--hover); }
 }
 .ex-strip button.stat { cursor: default; }
 
-/* Kalender: item reached by a jump (Abendritual, Heute) pulses once */
+/* Kalender: item reached by a jump (Heute) pulses once */
 .ag-spot { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 3; animation: agSpot var(--dur-celebrate) var(--ease-celebrate) 2; }
 @keyframes agSpot { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .ag-spot { animation: none; } }

@@ -1,7 +1,6 @@
 // "Check-in" — the daily check-in as a guided flow (one question at a time) plus its own statistics:
 // day, week and month scores, history chart, answer averages. Statistics live only in this tab.
-// For today the check-in is the first stage of the evening ritual: afterwards the day review and the AI re-planning
-// follow (views/evening.js). Past days only get the questions. Factors are neither shown nor recorded any more;
+// Factors are neither shown nor recorded any more;
 // old factor data stays in the entry and is carried along on every save.
 import * as store from '../lib/store.js';
 import { h } from '../lib/render.js';
@@ -9,7 +8,6 @@ import { getLang } from '../lib/i18n.js';
 import { countUp, transition, sharedElement } from '../lib/motion.js';
 import { icon, pageHead, segmented, confirmDialog, toast, emptyState } from './ui.js';
 import { bars, ring } from './charts.js';
-import * as evening from './evening.js';
 import {
   SCALES, byDate, entryForDate, score, scoreWord, period, series, streak, averages, checkinFields,
   addDays, addMonths, monthEnd, weekStart, weekdayOf, localIso, diffDays,
@@ -28,7 +26,7 @@ const UNITS = [{ value: 'day', label: 'Tag' }, { value: 'week', label: 'Woche' }
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 // Kept across re-renders (the app re-mounts views on every store change).
-const state = { tab: 'checkin', date: null, draft: null, step: 0, unit: 'day', enter: 0, celebrate: false, ritual: false, skipped: null, sealed: null };
+const state = { tab: 'checkin', date: null, draft: null, step: 0, unit: 'day', enter: 0, celebrate: false, sealed: null };
 /** The mounted instance's repaint (the app re-mounts this view on store changes; async work must reach the live one). */
 let live = null;
 const DRAFT_KEY = 'studyless.checkinDraft';
@@ -67,7 +65,6 @@ export function mount(params = {}) {
     state.date = params.focus; state.tab = 'checkin'; state.draft = null; state.step = 0;
   }
   if (!state.date || state.date > today) state.date = today;
-  if (params.ritual) { state.date = today; state.tab = 'checkin'; state.ritual = true; state.skipped = null; }
   // resume a check-in that was cut off (window closed, reload): the answers so far are kept per device
   if (!state.draft && state.sealed !== state.date) {
     const saved = readLocalDraft();
@@ -78,7 +75,6 @@ export function mount(params = {}) {
   const root = h('div', { class: 'page ci-page' });
   const view = { el: root, onKey: null };
   let advanceTimer = null;
-  let ritualInst = null;
 
   const paint = () => {
     clearTimeout(advanceTimer);
@@ -92,13 +88,12 @@ export function mount(params = {}) {
       actions: [tabs],
     });
     view.onKey = null;
-    ritualInst?.destroy(); ritualInst = null;
     root.replaceChildren(head, ...(state.tab === 'checkin' ? checkinTab(map, today) : historyTab(map, today)));
     if (state.celebrate) { state.celebrate = false; countUp(root); }
   };
 
   live = () => paint();
-  const openDate = (date) => { state.date = date; state.draft = null; state.step = 0; state.tab = 'checkin'; state.ritual = false; paint(); };
+  const openDate = (date) => { state.date = date; state.draft = null; state.step = 0; state.tab = 'checkin'; paint(); };
 
   // ------------------------------------------------------------------ check-in tab
   function checkinTab(map, today) {
@@ -112,17 +107,6 @@ export function mount(params = {}) {
       h('button', { class: 'icon-btn lg', type: 'button', 'aria-label': 'Nächster Tag', disabled: date >= today, onClick: () => openDate(addDays(date, 1)) }, icon('chevR', 16)),
       date !== today ? h('button', { class: 'btn sm ghost', type: 'button', onClick: () => openDate(today) }, 'Zu heute') : null);
 
-    const isToday = date === today;
-    // The day review and the AI study-block suggestions no longer follow the check-in; they stay reachable via the palette.
-    if (isToday && entry && !state.draft && state.ritual) {
-      ritualInst = evening.mountRitual({
-        date: today,
-        onDone: () => { state.ritual = false; state.skipped = null; live?.(); },
-        onSkip: () => { state.ritual = false; state.skipped = today; live?.(); },
-      });
-      view.onKey = ritualInst.onKey;
-      return [dayBar, ritualInst.el, weekStrip(map, today)];
-    }
     return [dayBar, state.draft ? flow(entry, today) : result(entry, map, today), weekStrip(map, today)];
   }
 
@@ -179,7 +163,7 @@ export function mount(params = {}) {
       } catch (e) { finishing = false; toast(e.message, { kind: 'warn' }); return; }
       state.sealed = state.date;
       clearLocalDraft();
-      sharedElement(document.querySelector('.ci-stage'), 'ritual-head');
+      sharedElement(document.querySelector('.ci-stage'), 'checkin-head');
       transition(() => {
         state.draft = null; state.step = 0; state.celebrate = true;
         try { live?.(); } catch (e) { console.error(e); }
@@ -309,7 +293,7 @@ export function mount(params = {}) {
         h('b', { class: 'tnum', 'data-count': String(value) }, String(value)),
         h('span', null, scoreWord(value))));
 
-    sharedElement(scoreRing, 'ritual-head');
+    sharedElement(scoreRing, 'checkin-head');
     return h('section', { class: 'ci-result card' },
       h('div', { class: 'ci-result-main' },
         h('div', { class: 'ci-score-wrap' }, scoreRing, h('div', { class: 'ci-score-label' }, 'Tages-Score')),
@@ -325,7 +309,7 @@ export function mount(params = {}) {
             h('span', { class: 'ci-meter-v' }, sleep.join(', '))) : null,
           entry.note ? h('p', { class: 'ci-result-note selectable' }, entry.note) : null)),
       h('div', { class: 'ci-result-foot' },
-        h('button', { class: 'btn', type: 'button', onClick: () => { state.draft = draftFrom(entry); state.sealed = null; state.step = 0; state.enter = 1; state.ritual = false; paint(); } }, icon('edit', 14), 'Bearbeiten'),
+        h('button', { class: 'btn', type: 'button', onClick: () => { state.draft = draftFrom(entry); state.sealed = null; state.step = 0; state.enter = 1; paint(); } }, icon('edit', 14), 'Bearbeiten'),
         h('button', { class: 'btn ghost', type: 'button', onClick: () => { state.tab = 'history'; paint(); } }, icon('chart', 14), 'Verlauf'),
         h('span', { class: 'spacer' }),
         h('button', { class: 'btn ghost danger', type: 'button', onClick: async () => {

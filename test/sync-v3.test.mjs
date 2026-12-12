@@ -84,7 +84,7 @@ async function startDevice(base, deviceId, token) {
   return { api, store, run, saved: () => saved, sync: () => run((s) => runSyncCycle(api, { applyRemoteOperations: s.applyRemoteOperations, flush: s.flush, getData: s.getData }, noBlobs)) };
 }
 
-test('two devices: a draft day review, a quiz and a result written on A arrive intact on a fresh B', async (t) => {
+test('two devices: a day review left by an older version, a quiz and a result written on A arrive intact on a fresh B', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'studyless-sync-v3-'));
   const db = openDatabase(join(dir, 'sync.sqlite'));
   const tokenA = `token-${'a'.repeat(40)}`, tokenB = `token-${'b'.repeat(40)}`;
@@ -98,10 +98,12 @@ test('two devices: a draft day review, a quiz and a result written on A arrive i
 
   const A = await startDevice(base, 'device-a', tokenA);
   const items = [{ kind: 'session', refId: 's1', title: 'Analysis', planned: 60, status: 'partial' }, { kind: 'todo', refId: 't1', title: 'Blatt 5', planned: 0, status: 'open' }];
-  const row = await A.run((s) => s.saveDayReview('2026-11-16', { status: 'draft', items, note: 'halb fertig' }));
+  // The evening review is gone from the app, but day reviews written by older versions still sync.
+  const row = await A.run((s) => s.addRow('dayreviews', { id: '2026-11-16', date: '2026-11-16', items: JSON.stringify(items), note: 'halb fertig', status: 'draft', aiStatus: '', changes: '[]' }));
   assert.equal(row.id, '2026-11-16'); assert.equal(row.items, JSON.stringify(items));
-  assert.equal(A.saved().dayreviews[0].status, 'draft', 'saveDayReview flushed to disk immediately');
-  await A.run((s) => s.saveDayReview('2026-11-16', { aiStatus: 'skipped' }));
+  await A.run((s) => s.updateRow('dayreviews', '2026-11-16', { aiStatus: 'skipped' }));
+  await A.run((s) => s.flush());
+  assert.equal(A.saved().dayreviews[0].status, 'draft');
   const quiz = await A.run((s) => s.addQuiz({ title: 'Probeklausur Analysis', source: 'generated', examId: null, deckIds: ['d1'], questions: [{ id: 'q1', type: 'sc', text: 'Was ist 1+1?', options: [{ text: '2', correct: true, why: 'Addition' }, { text: '3', correct: false }], sources: [] }], cacheKey: 'k1' }));
   await A.run((s) => s.addQuizResult({ quizId: quiz.id, start: 1000, end: 2000, seconds: 1, score: 1, max: 1, answers: [{ q: 'q1', picked: [0] }], config: { n: 1 } }));
   assert.equal((await A.sync()).state, 'synced');
@@ -118,7 +120,7 @@ test('two devices: a draft day review, a quiz and a result written on A arrive i
   assert.deepEqual([data.quizresults[0].quizId, data.quizresults[0].score, JSON.parse(data.quizresults[0].config)], [quiz.id, 1, { n: 1 }]);
   assert.equal(B.saved().dayreviews[0].status, 'draft', 'the synced state was persisted on B');
 
-  await B.run((s) => s.saveDayReview('2026-11-16', { status: 'done', changes: [{ action: 'todo.update', undo: { id: 't1', patch: { dueDate: '' } } }] }));
+  await B.run((s) => s.updateRow('dayreviews', '2026-11-16', { status: 'done', changes: JSON.stringify([{ action: 'todo.update', undo: { id: 't1', patch: { dueDate: '' } } }]) }));
   await B.sync(); await A.sync();
   const back = A.store.getData().dayreviews[0];
   assert.equal(back.status, 'done');
@@ -132,12 +134,12 @@ test('two devices: a draft day review, a quiz and a result written on A arrive i
 test('store helpers reject bad input and roll back', async () => {
   const A = await startDevice('http://127.0.0.1:1', 'device-x', 'unused');
   await A.run(async (s) => {
-    await assert.rejects(s.saveDayReview('16.11.2026', {}), /Datum/);
-    await assert.rejects(s.saveDayReview('2026-11-16', { status: 'finished' }), /Invalid operation/);
+    assert.throws(() => s.addRow('dayreviews', { id: '16.11.2026', date: '16.11.2026', status: 'draft' }), /Invalid operation/);
+    assert.throws(() => s.addRow('dayreviews', { id: '2026-11-16', date: '2026-11-16', status: 'finished' }), /Invalid operation/);
     assert.equal(s.getData().dayreviews.length, 0, 'failed add leaves no row behind');
     assert.throws(() => s.addRow('nonsense', {}), /Unbekannte Entität/);
     assert.throws(() => s.addRow('blobs', { id: 'x'.repeat(64), mime: 'image/png', size: 1, name: '' }), /Invalid operation/);
-    const dr = await s.saveDayReview('2026-11-17', {});
+    const dr = s.addRow('dayreviews', { id: '2026-11-17', date: '2026-11-17', items: '[]', note: '', status: 'draft', aiStatus: '', changes: '[]' });
     assert.deepEqual([dr.status, dr.items, dr.changes, dr.aiStatus], ['draft', '[]', '[]', '']);
     assert.equal(s.deleteRow('dayreviews', '2026-11-17'), true);
     assert.equal(s.deleteRow('dayreviews', '2026-11-17'), false);

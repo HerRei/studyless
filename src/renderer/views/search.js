@@ -1,6 +1,6 @@
 // Command palette (Mod+K: ⌘ on macOS, Ctrl elsewhere): searches cards, decks and exams and runs commands
-// (navigation, timer, planning, import, assistant, style/mode, focus mode, check-in); mock exam, evening ritual,
-// image cards and planning register their own entries.
+// (navigation, timer, planning, import, assistant, style/mode, focus mode, check-in); mock exam, image cards and
+// planning register their own entries.
 // Other modules contribute commands with registerCommands(() => [{id, label, sub, run, keys, icon, keywords, section}]).
 // ↑↓ select · ↵ run · Tab hands the input to the assistant · Esc closes.
 import { h, plainText } from '../lib/render.js';

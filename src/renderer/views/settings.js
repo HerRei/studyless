@@ -6,7 +6,6 @@ import { ACCENTS, STYLES, getAccent, setAccent, isCustomAccent, getStyle, setSty
 import { colorPicker } from './colorpicker.js';
 import { LANGS, getLang, setLang } from '../lib/i18n.js';
 import { calendarSection } from './calendarSettings.js';
-import { checkinEnabled } from '../lib/checkin.js';
 
 /** Live miniature of a style in the current mode: it carries its own data-style / data-theme, so tokens.css styles it. */
 export const stylePreview = (id) => h('span', { class: 'sp', 'data-style': id, 'data-theme': document.documentElement.dataset.theme || 'dark', 'aria-hidden': 'true' },
@@ -43,7 +42,7 @@ export function mount(params = {}) {
   const nameInput = h('input', { class: 'input', type: 'text', maxlength: '60', value: store.profile().name || '', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Name' });
   nameInput.addEventListener('change', () => store.setProfile({ name: nameInput.value.trim() }));
 
-  // study window (HH:MM): free time for the time buffer and the evening review
+  // study window (HH:MM): free time for the time buffer
   const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
   const timeInput = (key, def, label) => {
     const inp = h('input', { class: 'input mono set-time', type: 'text', inputmode: 'numeric', maxlength: '5', placeholder: def, value: s[key] || def, 'aria-label': label });
@@ -55,8 +54,6 @@ export function mount(params = {}) {
   const studyWindow = h('div', { class: 'set-window' }, winStart, h('span', { class: 'small' }, 'bis'), winEnd);
   const boost = h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(!!s.quizBoost), 'aria-label': 'Falsche Quizantworten früher fällig',
     onClick: () => { const v = boost.getAttribute('aria-checked') !== 'true'; boost.setAttribute('aria-checked', String(v)); set({ quizBoost: v }); } });
-  const ritualModel = h('input', { class: 'input mono', type: 'text', value: s.ritualModel || 'gpt-6-luna', placeholder: 'gpt-6-luna', maxlength: '80', 'aria-label': 'Modell Abendritual' });
-  ritualModel.addEventListener('change', () => { const v = ritualModel.value.trim().slice(0, 80) || 'gpt-6-luna'; ritualModel.value = v; if (v !== (s.ritualModel || 'gpt-6-luna')) set({ ritualModel: v }); });
 
   const themeSeg = segmented([{ value: 'system', label: 'System' }, { value: 'light', label: 'Hell' }, { value: 'dark', label: 'Dunkel' }], s.theme, (v) => set({ theme: v }));
 
@@ -203,8 +200,7 @@ export function mount(params = {}) {
         row('Tailscale-Adresse', 'HTTPS im Tailnet.', h('div', { class: 'set-stack' }, syncUrl, syncInfo)),
         row('Gerätetoken', 'Leer lassen behält das gespeicherte.', h('div', { class: 'set-stack' }, syncToken, h('div', { class: 'row end' }, saveSync, syncNow, unpair)))),
       section('Assistent',
-        row(platform === 'web' ? 'OpenAI API' : 'OpenAI-kompatible API', platform === 'web' ? 'Key gilt nur für diesen Tab.' : 'Chat-Completions-kompatibel.', h('div', { class: 'set-stack wide-control' }, providerUrl, providerModel, providerKey, providerInfo, h('div', { class: 'row end' }, saveProvider))),
-        checkinEnabled(data) ? row('Modell Abendritual', null, h('div', { class: 'set-stack' }, ritualModel)) : null),
+        row(platform === 'web' ? 'OpenAI API' : 'OpenAI-kompatible API', platform === 'web' ? 'Key gilt nur für diesen Tab.' : 'Chat-Completions-kompatibel.', h('div', { class: 'set-stack wide-control' }, providerUrl, providerModel, providerKey, providerInfo, h('div', { class: 'row end' }, saveProvider)))),
       section('Daten',
         row('Backup', 'JSON-Datei.', h('div', { class: 'row' }, exportBtn, importBtn)),
         row('Speicherort', null, h('span', { class: 'mono' }, platform === 'web' ? 'Browser-Speicher' : api ? (platform === 'darwin' ? '~/Library/Application Support/Studyless/data.json' : '%APPDATA%\\Studyless\\data.json') : 'Browser-Speicher (Vorschau)')),

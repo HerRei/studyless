@@ -150,7 +150,7 @@ CSS: `::view-transition-new(page)` = `viewIn` mit `--ease-settle`; `<html data-t
 - `weekplan` bleibt Route, markiert «Kalender»; über beiden Ansichten liegt `.subnav` (Kalender | Wochenplan).
 - Assistent: Seitenpanel rechts (400 px, `Ctrl/⌘ J`, Titelleisten-Knopf), rendert `views/assistant.js`; mobil die Route `assistant`.
 - Tastenkürzel: `Ctrl/⌘ K` Palette, `J` Assistent, `I` Import, `N` neue Karte, `1–9` Heute, Decks, Lernzeit, Kalender, Prüfungen, Aufgaben, Check-in, Statistik, Einstellungen.
-- Vollbild ohne Shell: `session`, `focus`, `quiz` (`#app.is-full`). Lazy-Routen `quiz`, `focus`, `evening`: `export function render(container, params)`, optional `destroy()` und `onKey(e) -> boolean`; fehlt das Modul, erscheint ein Leerzustand (Esc → Heute). Alternativ wird ein `mount(params) -> {el}` akzeptiert.
+- Vollbild ohne Shell: `session`, `focus`, `quiz` (`#app.is-full`). Lazy-Routen `quiz`, `focus`: `export function render(container, params)`, optional `destroy()` und `onKey(e) -> boolean`; fehlt das Modul, erscheint ein Leerzustand (Esc → Heute). Alternativ wird ein `mount(params) -> {el}` akzeptiert.
 - Fensterknöpfe: Titelleiste reserviert Windows 150 px rechts, macOS 80 px links; Overlay-Farbe aus `--titlebar-overlay` / `--titlebar-symbol` (Aurora transparent), Höhe 44 px.
 
 ## 7. Befehlspalette (`views/search.js`)
@@ -169,8 +169,8 @@ Image Occlusion: `card.kind === 'occlusion'` → `import('./occlusion.js')` → 
 
 ## 9. Haken für Welle 2
 
-- Stylesheets (leer, verlinkt in `index.html` und `web/index.html`): `styles/screens.css`, `planning.css`, `evening.css`, `occlusion.css`, `quiz.css`, `focus.css`.
-- Übersetzungen: `lib/i18n-en-<screens|planning|evening|occlusion|quiz|focus>.js` mit `export default { 'Deutsch': 'English' }` und optional `export const patterns = [[RegExp, replacement]]`; werden geladen, sobald Englisch aktiv ist.
+- Stylesheets (leer, verlinkt in `index.html` und `web/index.html`): `styles/screens.css`, `planning.css`, `occlusion.css`, `quiz.css`, `focus.css`.
+- Übersetzungen: `lib/i18n-en-<screens|planning|occlusion|quiz|focus>.js` mit `export default { 'Deutsch': 'English' }` und optional `export const patterns = [[RegExp, replacement]]`; werden geladen, sobald Englisch aktiv ist.
 - CSP: `img-src 'self' data: blob:`, `media-src 'self' data: blob:`, `worker-src 'self' blob:`; WebAudio braucht keine Freigabe.
 
 ## 10. Do / Don't

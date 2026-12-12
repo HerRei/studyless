@@ -277,7 +277,7 @@ function sidePanel(data, withBlocks, rerender) {
   return h('aside', { class: 'ag-side' }, mini, calList);
 }
 
-/** Highlight one item after a jump (abendritual change list, Heute): scroll to it and pulse it once. */
+/** Highlight one item after a jump (Heute): scroll to it and pulse it once. */
 function spotlight(root, id) {
   if (!id) return;
   const el = [...root.querySelectorAll('[data-item]')].find((x) => x.dataset.item === id);
