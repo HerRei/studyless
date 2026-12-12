@@ -25,6 +25,8 @@ export default {
   'Math: $…$ inline, $$…$$ abgesetzt. HTML: <b>, <i>, <sub>, <sup>, <br>': 'Math: $…$ inline, $$…$$ on its own line. HTML: <b>, <i>, <sub>, <sup>, <br>',
   'z. B. Wahrscheinlichkeit Grundbegriffe': 'e.g. Probability basics',
   'Befehlspalette': 'Command palette', 'Befehl': 'Command', 'Pomodoro 25 Min. starten': 'Start a 25 min Pomodoro',
+  // Decks: word before the count on the starred-cards button of a group
+  'Markierte': 'Flagged',
 };
 
 export const patterns = [

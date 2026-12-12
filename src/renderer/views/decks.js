@@ -291,7 +291,8 @@ function mountList() {
 
   const starredBy = new Map();
   for (const c of data.cards) if (c.starred && !c.suspended) starredBy.set(c.deckId, (starredBy.get(c.deckId) || 0) + 1);
-  const starBtn = (n, deckIds, label = String(n), cls = '') => h('button', { class: `btn dk2-star ${cls}`.trim(), type: 'button', title: `${n} markierte ${n === 1 ? 'Karte' : 'Karten'} üben, ohne Einfluss auf den Lernplan`, 'aria-label': `${n} markierte Karten üben`, onClick: (ev) => { ev.stopPropagation(); nav.startSession({ practice: true, deckIds }); } }, icon('star', 13), h('span', null, label));
+  // prefix: optional word before the count («Markierte»), hidden on phones so the button shrinks to star + count
+  const starBtn = (n, deckIds, prefix = '', cls = '') => h('button', { class: `btn dk2-star ${cls}`.trim(), type: 'button', title: `${n} markierte ${n === 1 ? 'Karte' : 'Karten'} üben, ohne Einfluss auf den Lernplan`, 'aria-label': `${n} markierte Karten üben`, onClick: (ev) => { ev.stopPropagation(); nav.startSession({ practice: true, deckIds }); } }, icon('star', 13), prefix ? h('span', { class: 'dk2-star-l' }, prefix) : null, h('span', null, String(n)));
   const learnBtn = (n, label, onClick, cls = '') => h('button', { class: `btn dk2-learn ${cls}`.trim(), type: 'button', disabled: !n, onClick: (ev) => { ev.stopPropagation(); onClick(); } },
     icon('play', 12), h('span', null, label), n ? h('span', { class: 'dk2-learn-n' }, String(n)) : null);
 
@@ -349,7 +350,7 @@ function mountList() {
             h('span', { class: neu ? '' : 'zero' }, h('b', null, String(neu)), h('small', null, 'neu'))),
           h('span', { class: 'dk2-gact' },
             g.exam && left >= 0 ? h('button', { class: 'icon-btn', type: 'button', title: 'Probeklausur', 'aria-label': 'Probeklausur', onClick: (ev) => { ev.stopPropagation(); nav.go('quiz', { examId: g.exam.id }); } }, icon('quiz', 15)) : null,
-            stars ? starBtn(stars, g.items.map((d) => d.id), `Markierte ${stars}`, 'lg') : null,
+            stars ? starBtn(stars, g.items.map((d) => d.id), 'Markierte', 'lg') : null,
             learnBtn(due + neu, 'Alle lernen', () => nav.startSession({ deckIds: g.items.map((d) => d.id) }), 'lg'))),
         isOpen ? h('div', { class: 'dk2-grid' }, shown.map((d) => deckCard(d, g.exam))) : null);
     }).filter(Boolean);

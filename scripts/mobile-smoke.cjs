@@ -66,13 +66,14 @@ const browserPath = [process.env.PLAYWRIGHT_CHROMIUM, '/opt/pw-browsers/chromium
       await page.setViewportSize({ width: viewportWidth, height: 844 });
       for (const navId of ['today', 'agenda', 'weekplan', 'decks', 'calendar', 'todos', 'study', 'checkin', 'stats', 'assistant', 'settings']) {
         if (navId === 'weekplan') await page.locator('.subnav').getByText('Wochenplan', { exact: true }).click();
-        else if (viewportWidth <= 760) {
+        else if (viewportWidth <= 768) { // the phone navigation shows up to 768 px (styles.css)
           if (['today', 'decks', 'study', 'agenda'].includes(navId)) await page.locator(`[data-mobile-nav="${navId}"]`).click();
           else {
             await page.locator('[data-mobile-nav="more"]').click();
             await page.locator('.mobile-more button', { hasText: ({ calendar: 'Prüfungen', todos: 'Aufgaben', checkin: 'Check-in', stats: 'Statistik', assistant: 'Assistent', settings: 'Einstellungen' })[navId] }).click();
           }
-        } else await page.locator(`[data-nav="${navId}"]:visible`).first().click();
+        } else if (await page.locator(`[data-nav="${navId}"]:visible`).count()) await page.locator(`[data-nav="${navId}"]:visible`).first().click();
+        else await page.evaluate((r) => import('/dashboard/app/views/ui.js').then((m) => m.nav.go(r, {})), navId); // the assistant is a side panel on desktop
         await page.waitForTimeout(600); // let the page transition settle
         const width = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         assert.ok(width <= 1, `${navId} at ${viewportWidth}px horizontal overflow: ${width}px`);
@@ -119,8 +120,99 @@ const browserPath = [process.env.PLAYWRIGHT_CHROMIUM, '/opt/pw-browsers/chromium
     await page.reload();
     await page.locator('[data-mobile-nav="today"]').waitFor({ state: 'visible' });
     await page.context().setOffline(false);
+    // ---- Decks and Einstellungen on phones: nothing clipped, squeezed or stretched (scrollWidth alone misses all of it,
+    // because panels and cards clip their overflow). Every style and both languages at 320–430 px.
+    await page.evaluate(async () => {
+      const store = await import('/dashboard/app/lib/store.js');
+      const day = 86400000, now = Date.now(), iso = (d) => new Date(now + d * day).toISOString().slice(0, 10);
+      const exams = [
+        store.addExam({ course: 'Statistik und Wahrscheinlichkeitsrechnung für Naturwissenschaften', title: 'Zwischenprüfung Herbstsemester', date: iso(12) }),
+        store.addExam({ course: 'Funktionentheorie und Vektoranalysis', title: 'Schlussprüfung mit Übungsanteil', date: iso(40) }),
+      ];
+      const names = ['Statistik::Wahrscheinlichkeitsverteilungen und Grenzwertsätze', 'Statistik::Hypothesentests und Konfidenzintervalle',
+        'Funktionentheorie::Holomorphe Funktionen und Cauchy-Integralformel', 'Funktionentheorie::Vektoranalysis, Gauss und Stokes'];
+      names.forEach((name, i) => {
+        const deck = store.addDeck({ name, examId: exams[i < 2 ? 0 : 1].id });
+        const ids = store.addCards(deck.id, Array.from({ length: 12 }, (_, k) => ({ front: `${name} Frage ${k}`, back: `Antwort ${k}` })));
+        ids.slice(0, 4).forEach((id) => store.updateCard(id, { state: 'review', due: now - day, interval: 3, reps: 2, stability: 3, difficulty: 5, lastReview: now - 4 * day }));
+        if (i !== 3) ids.slice(4, 4 + 3 * (i + 1)).forEach((id) => store.toggleStar(id));
+      });
+      await store.flush();
+    });
+    const goRoute = async (route) => { await page.evaluate((r) => import('/dashboard/app/views/ui.js').then((m) => m.nav.go(r, {})), route); await page.waitForTimeout(650); };
+    const layoutProblems = (route) => page.evaluate((route) => {
+      const problems = [];
+      const shown = (el) => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.position !== 'fixed' && !el.closest('[hidden]'); };
+      const label = (el) => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}「${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24)}」`;
+      const clips = (el) => getComputedStyle(el).overflowX !== 'visible' || getComputedStyle(el).overflowY !== 'visible';
+      const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+      const meet = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+      // containment: each visible element lies inside its card, group or panel (clipped text inside an ellipsis box is fine)
+      for (const el of document.querySelectorAll('.content .dk2-ghead *, .content .dk2-card *, .content .set-row *, .content .panel *')) {
+        if (!shown(el) || el.closest('svg') !== null && el.tagName.toLowerCase() !== 'svg') continue;
+        const holder = el.closest('.dk2-card') || el.closest('.dk2-group') || el.closest('.panel');
+        if (!holder) continue;
+        let clipped = false;
+        for (let p = el.parentElement; p && p !== holder; p = p.parentElement) if (clips(p)) { clipped = true; break; }
+        if (!clipped && !inside(el.getBoundingClientRect(), holder.getBoundingClientRect())) problems.push(`${label(el)} outside ${holder.classList[0]}`);
+      }
+      // no two siblings overlap in a group header, a deck footer or the study window
+      for (const parent of document.querySelectorAll('.content .dk2-ghead, .content .dk2-foot, .content .set-window')) {
+        const kids = [...parent.children].filter(shown);
+        for (let i = 0; i < kids.length; i += 1) for (let j = i + 1; j < kids.length; j += 1) {
+          if (meet(kids[i].getBoundingClientRect(), kids[j].getBoundingClientRect())) problems.push(`${label(kids[i])} overlaps ${label(kids[j])}`);
+        }
+      }
+      if (route === 'decks') {
+        const titles = [...document.querySelectorAll('.content .dk2-gtitle')];
+        if (titles.length < 2) problems.push(`expected 2 deck groups, found ${titles.length}`);
+        for (const t of titles) if (t.getBoundingClientRect().width < 80) problems.push(`group title only ${Math.round(t.getBoundingClientRect().width)} px wide: ${label(t)}`);
+        for (const counts of document.querySelectorAll('.content .dk2-counts > span')) if (counts.getClientRects().length > 1 || counts.getBoundingClientRect().height > 24) problems.push(`deck count wraps: ${label(counts)}`);
+      } else {
+        // segmented controls fill their track and the highlight sits exactly on the active button
+        for (const seg of document.querySelectorAll('.content .set-row .seg')) {
+          const btns = [...seg.querySelectorAll('.seg-btn')];
+          const s = seg.getBoundingClientRect(), last = btns[btns.length - 1].getBoundingClientRect();
+          if (s.right - last.right > 4) problems.push(`${label(seg)}: ${Math.round(s.right - last.right)} px empty track`);
+          const on = seg.querySelector('.seg-btn.on')?.getBoundingClientRect(), ind = seg.querySelector('.seg-indicator')?.getBoundingClientRect();
+          if (on && ind && ['left', 'top', 'width', 'height'].some((k) => Math.abs(on[k] - ind[k]) > 1)) problems.push(`${label(seg)}: highlight ${Math.round(ind.left)}+${Math.round(ind.width)} vs button ${Math.round(on.left)}+${Math.round(on.width)}`);
+        }
+        for (const st of document.querySelectorAll('.content .set-row .stepper')) {
+          const row = st.closest('.set-row').getBoundingClientRect(), r = st.getBoundingClientRect();
+          if (r.width > row.width * 0.6) problems.push(`stepper stretched to ${Math.round(r.width)} px`);
+        }
+        const times = [...document.querySelectorAll('.content .set-window .set-time')];
+        const panel = document.querySelector('.content .set-window')?.closest('.panel')?.getBoundingClientRect();
+        if (times.length !== 2 || !panel || times.some((t) => !inside(t.getBoundingClientRect(), panel))) problems.push('study window times not both inside the panel');
+      }
+      return problems;
+    }, route);
+    const styleName = ['graphit', 'aurora', 'bento'];
+    for (const lang of ['de', 'en']) {
+      for (const [si, style] of styleName.entries()) {
+        for (const viewportWidth of [320, 360, 390, 430]) {
+          await page.setViewportSize({ width: viewportWidth, height: 844 });
+          await goRoute('settings');
+          // pick the style by clicking its card, then the language and (alternating) the mode in their segmented controls
+          await page.locator('.style-card').nth(si).click();
+          await page.locator('.content .seg-btn', { hasText: lang === 'en' ? 'English' : 'Deutsch' }).click();
+          await page.locator('.content .set-row').filter({ has: page.locator('.lbl', { hasText: /^(Modus|Mode)$/ }) }).locator('.seg-btn').nth(lang === 'en' ? 2 : 1).click();
+          await page.waitForTimeout(450);
+          const where = `${style}, ${lang}, ${viewportWidth}px`;
+          assert.deepEqual(await layoutProblems('settings'), [], `Einstellungen (${where})`);
+          if (viewportWidth === 390 && lang === 'de') {
+            await page.locator('.content .seg').first().scrollIntoViewIfNeeded();
+            await page.screenshot({ path: path.join(os.tmpdir(), `studyless-mobile-settings-${style}.png`) });
+          }
+          await goRoute('decks');
+          assert.deepEqual(await layoutProblems('decks'), [], `Decks (${where})`);
+          if (viewportWidth === 390 && lang === 'de') await page.screenshot({ path: path.join(os.tmpdir(), `studyless-mobile-decks-${style}.png`) });
+        }
+      }
+    }
+    await page.evaluate(() => import('/dashboard/app/lib/i18n.js').then((m) => m.setLang('de')));
     assert.deepEqual(errors, []);
-    console.log('mobile browser, pairing, two-way sync, learning review, offline reload, and layout: OK');
+    console.log('mobile browser, pairing, two-way sync, learning review, offline reload, layout and the Decks/Einstellungen layout check in every style: OK');
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));

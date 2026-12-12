@@ -281,8 +281,9 @@ button.au-w:active { transform: scale(.985); }
 .dk2-bar > i { background: var(--accent); }
 .dk2-pct { min-width: 38px; text-align: right; font-family: var(--font-num); font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .dk2-pct.weak { color: var(--muted); }
-.dk2-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
+.dk2-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
 .dk2-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: var(--fs-sm); color: var(--muted); }
+.dk2-counts > span { white-space: nowrap; }
 .dk2-counts b { font-family: var(--font-num); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .dk2-counts .due b { color: var(--accent-text); }
 .dk2-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--faint); }
@@ -312,9 +313,16 @@ button.au-w:active { transform: scale(.985); }
   .dk2-gnums, .dk2-when { display: none; }
 }
 @media (max-width: 560px) {
-  .dk2-ghead { gap: 10px; padding: 12px; }
-  .dk2-learn.lg > span:not(.dk2-learn-n) { display: none; }
+  /* phones: the course name keeps its room; the actions shrink to icon + count and take their own row when the title
+     would get too narrow beside them */
+  .dk2-ghead, [data-style="bento"] .dk2-ghead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px; }
+  .dk2-ghead > span:empty { display: none; }
+  .dk2-chev, .dk2-gbar { flex: none; }
+  .dk2-gtitle { flex: 1 1 150px; }
+  .dk2-gact { margin-left: auto; }
+  .dk2-learn.lg > span:not(.dk2-learn-n), .dk2-star-l { display: none; }
   .dk2-grid { grid-template-columns: 1fr; padding: 2px 10px 12px; }
+  .g2-link { min-height: 32px; margin-block: -3px; }
 }
 
 /* ================================================================== Aufgaben (tq-*) */

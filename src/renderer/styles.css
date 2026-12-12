@@ -1487,8 +1487,19 @@ button.res-item:not([disabled]):hover { background: var(--hover); transform: tra
   .pal-foot { display: none; }
   .set-row { align-items: stretch; flex-direction: column; gap: var(--s-3); }
   .set-stack, .set-stack.wide-control { width: 100%; }
+  /* segmented controls fill the row evenly; the stepper keeps its natural width */
+  .set-row .seg { display: flex; }
+  .set-row .seg-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; }
+  .set-row .stepper { align-self: flex-start; }
+  /* switches: same look, a finger-sized hit area (transparent border outside the track) */
+  .switch { box-sizing: content-box; border: 6px solid transparent; background-clip: padding-box; }
+  .assistant-chat-close { width: 32px; height: 32px; }
+  /* button rows (Backup, sync token) wrap into evenly filled lines instead of leaving the panel */
+  .set-row .row { flex-wrap: wrap; }
+  .set-row .row > .btn { flex: 1 1 auto; }
   .slider-wrap { min-width: 0; width: 100%; }
   .accent-row { justify-content: flex-start; max-width: none; }
+  .set-row .accent-row { padding: 6px; } /* room for the selection ring: the panel clips its overflow */
   .accent-swatch, .accent-custom { width: 32px; height: 32px; }
   .style-grid { grid-template-columns: 1fr 1fr 1fr; gap: var(--s-2); }
   .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); width: calc(100% - 32px); }

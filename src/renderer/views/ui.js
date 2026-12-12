@@ -354,6 +354,11 @@ export function segmented(options, value, onChange) {
   };
   paint();
   requestAnimationFrame(() => paint(true));
+  // a style or language switch changes the buttons' widths without a click: re-measure the highlight then
+  if (typeof ResizeObserver === 'function') {
+    const ro = new ResizeObserver(() => { if (!el.isConnected) { ro.disconnect(); return; } if (move) paint(true); });
+    buttons.forEach((b) => ro.observe(b));
+  }
   return el;
 }
 
