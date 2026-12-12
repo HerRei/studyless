@@ -1,7 +1,7 @@
 // "Einstellungen"
 import { h, shortcut, platform } from '../lib/render.js';
 import * as store from '../lib/store.js';
-import { icon, segmented, select, toast, confirmDialog, pageHead, openDialog } from './ui.js';
+import { icon, segmented, select, toast, confirmDialog, pageHead, openDialog, field } from './ui.js';
 import { ACCENTS, STYLES, getAccent, setAccent, isCustomAccent, getStyle, setStyle, applyAccent, getAccent2, setAccent2, applyAccent2, getAurora, setAurora, onAppearance } from '../lib/accent.js';
 import { colorPicker } from './colorpicker.js';
 import { LANGS, getLang, setLang } from '../lib/i18n.js';
@@ -158,6 +158,46 @@ export function mount(params = {}) {
     if (!ok) return;
     await api.sync.unpair(); toast('Gerät vom Sync getrennt'); window.runStudylessSync?.(); store.notify('sync-config');
   } }, 'Trennen');
+  // One button instead of address + token + matching device id: the pairing link `node server/cli.js provision` prints
+  // (studyless://pair?server=…#token=…). Data that never synced takes the token's device id, after a backup.
+  const ipcMessage = (e, fallback) => String(e?.message || fallback).replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/i, '');
+  const pairDialog = () => {
+    const link = h('textarea', { class: 'input mono set-pair-link', rows: 3, maxlength: '4000', placeholder: 'studyless://pair?server=…#token=…', spellcheck: 'false', autocomplete: 'off', 'aria-label': 'Pairing-Link' });
+    const err = h('p', { class: 'small set-err', role: 'alert' });
+    let dlg;
+    const connect = async () => {
+      err.textContent = ''; go.disabled = true; go.textContent = 'Verbinde …';
+      try {
+        const p = await api.sync.pairCheck(link.value);
+        const moved = p.deviceId !== p.currentDeviceId;
+        if (moved) {
+          if (p.hasSynced) throw new Error(`Diese Daten synchronisieren schon als «${p.currentDeviceId}», das Token gehört zu «${p.deviceId}». Erstelle auf dem Server ein Token für dieses Gerät: node server/cli.js provision ${p.currentDeviceId} <Name>`);
+          await store.adoptDeviceId(p.currentDeviceId, p.deviceId);
+          try { await api.sync.pairAdopt(p.deviceId); } catch (e) { await store.adoptDeviceId(p.deviceId, p.currentDeviceId); throw e; }
+        }
+        await api.sync.configure({ url: p.url, token: p.token });
+        dlg.close();
+        if (moved) { sessionStorage.setItem('studyless.paired', p.deviceId); location.reload(); return; } // new operations need the new id: start fresh, the startup sync follows
+        toast('Mit dem Sync-Server verbunden');
+        await window.runStudylessSync?.();
+        store.notify('sync-config');
+      } catch (e) {
+        err.textContent = ipcMessage(e, 'Verbinden fehlgeschlagen');
+        go.disabled = false; go.textContent = 'Verbinden';
+      }
+    };
+    const go = h('button', { class: 'btn primary', type: 'button', onClick: connect }, 'Verbinden');
+    dlg = openDialog({
+      title: 'Mit Sync-Server verbinden',
+      subtitle: 'Den Link gibt «node server/cli.js provision <Gerät> <Name>» auf dem Server aus, wenn SYNC_URL gesetzt ist.',
+      width: 520,
+      body: h('div', { class: 'set-pair' }, field('Pairing-Link', link, { hint: 'Hat dieses Gerät noch nie synchronisiert, übernimmt es die Geräte-ID des Tokens. Vorher wird ein Backup angelegt.' }), err),
+      footer: [h('span', { class: 'spacer' }), h('button', { class: 'btn', type: 'button', onClick: () => dlg.close() }, 'Abbrechen'), go],
+      focus: 'textarea',
+    });
+  };
+  const pairBtn = api?.sync?.pairCheck ? h('button', { class: 'btn primary', type: 'button', onClick: pairDialog }, icon('sync', 14), 'Mit Sync-Server verbinden') : null;
+
   api?.sync?.getConfig?.().then((cfg) => { if (cfg.url) syncUrl.value = cfg.url; syncInfo.textContent = cfg.configured ? (cfg.secureStorage ? 'Verbunden, Token verschlüsselt gespeichert' : 'Verbunden, Token nur für diese Sitzung') : 'Nicht verbunden, Daten nur auf diesem Gerät'; }).catch(() => {});
 
   const providerUrl = h('input', { class: 'input mono', type: 'url', value: 'https://api.openai.com', placeholder: 'https://api.openai.com', 'aria-label': 'API-Basisadresse' });
@@ -196,6 +236,7 @@ export function mount(params = {}) {
         row('Lernfenster', 'Zählt als freie Zeit.', studyWindow),
         row('Falsche Quizantworten früher fällig', 'Probeklausur.', boost)),
       syncSection(
+        pairBtn ? row('Pairing-Link', 'Adresse, Token und Geräte-ID in einem Schritt.', pairBtn) : null,
         row('Geräte-ID', 'Für das Gerätetoken.', deviceId),
         row('Tailscale-Adresse', 'HTTPS im Tailnet.', h('div', { class: 'set-stack' }, syncUrl, syncInfo)),
         row('Gerätetoken', 'Leer lassen behält das gespeicherte.', h('div', { class: 'set-stack' }, syncToken, h('div', { class: 'row end' }, saveSync, syncNow, unpair)))),

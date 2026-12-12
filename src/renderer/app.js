@@ -457,6 +457,9 @@ async function boot() {
     },
   });
   window.runStudylessSync = () => syncScheduler?.manual();
+  // reloaded after pairing took over the token's device id (Einstellungen → Synchronisation); the startup sync follows
+  const paired = sessionStorage.getItem('studyless.paired');
+  if (paired) { sessionStorage.removeItem('studyless.paired'); toast(`Mit dem Sync-Server verbunden als ${paired}`); }
   window.addEventListener('studyless-session-complete', () => syncScheduler?.sessionComplete());
 
   onTimer(paintTimerBadge);

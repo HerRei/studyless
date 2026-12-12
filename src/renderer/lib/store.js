@@ -1,6 +1,6 @@
 // In-memory data store with debounced persistence (window.api, or localStorage when previewed in a browser).
 import { newCardFields } from './scheduler.js';
-import { applyOperations, bootstrapOperations, mergeOperations, operationsForDiff, ENTITY_TYPES } from './oplog.js';
+import { applyOperations, bootstrapOperations, mergeOperations, operationsForDiff, reassignDevice, ENTITY_TYPES } from './oplog.js';
 import { confirmDialog } from '../views/ui.js';
 import { normBlock, pickBlock } from './blocks.js';
 import { normCheckin, entryForDate } from './checkin.js';
@@ -96,7 +96,7 @@ export async function flush() {
 export function markDirty() {
   if (data) {
     const previous = lastObserved || structuredClone(data);
-    operationsForDiff(previous, data, globalThis.window?.api?.deviceId || 'browser');
+    operationsForDiff(previous, data, currentDeviceId() || 'browser');
     lastObserved = structuredClone(data);
   }
   dirty = true;
@@ -105,10 +105,13 @@ export function markDirty() {
 }
 export const save = markDirty;
 
-function stamp(record) { record.updatedAt = Date.now(); record.updatedBy = window.api?.deviceId || 'local'; }
+/** The id new operations are written under: window.api.deviceId, or the one taken over when pairing (until the reload). */
+let adoptedDeviceId = null;
+const currentDeviceId = () => adoptedDeviceId || globalThis.window?.api?.deviceId;
+function stamp(record) { record.updatedAt = Date.now(); record.updatedBy = currentDeviceId() || 'local'; }
 function tombstone(type, id) {
   const list = data.tombstones[type] || (data.tombstones[type] = []);
-  list.push({ id, updatedAt: Date.now(), updatedBy: window.api?.deviceId || 'local' });
+  list.push({ id, updatedAt: Date.now(), updatedBy: currentDeviceId() || 'local' });
 }
 
 /** Mark dirty and notify subscribers (views re-render). */
@@ -122,6 +125,23 @@ export function replaceData(next) {
   data = applyOperations(data, data.ops, { localTheme: data.settings.theme });
   lastObserved = structuredClone(data);
   commit('replace');
+}
+
+/**
+ * Pairing with a sync token issued for another device id: this device's operations move to that id (data that never
+ * synced only; the caller checks). A backup of data.json comes first, the result is on disk when this resolves.
+ */
+export async function adoptDeviceId(from, to) {
+  if (!hasApi()) throw new Error('Nur in der Desktop-App verfügbar');
+  await flush(); // pending edits go into the backup too
+  await backupBefore('pair', data);
+  const next = reassignDevice(data, from, to);
+  await window.api.save(next);
+  data = next;
+  lastObserved = structuredClone(data);
+  dirty = false;
+  adoptedDeviceId = to;
+  return data;
 }
 
 export function applyRemoteOperations(incoming) {

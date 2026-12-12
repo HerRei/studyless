@@ -176,6 +176,23 @@ function registerIpc() {
     }
     return { configured: !!url && !!(token || syncSecretSession.token), secureStorage: safeStorage.isEncryptionAvailable(), message: safeStorage.isEncryptionAvailable() ? 'Token verschlüsselt gespeichert' : 'Token nur für diese Sitzung gespeichert' };
   });
+  // One-button pairing (Einstellungen → Synchronisation): read the pairing link and ask the server which device id the
+  // token belongs to. Nothing changes yet; the renderer moves its operations, then calls sync:pair:adopt and sync:configure.
+  const syncCursor = () => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'sync-state.json'), 'utf8')).cursor || 0; } catch (_) { return 0; } };
+  ipcMain.handle('sync:pair:check', async (_e, text) => {
+    const { url, token } = syncClient.parsePairLink(typeof text === 'string' ? text.slice(0, 4000) : '');
+    const rules = { allowHttpLoopback: !app.isPackaged, requireTailnet: app.isPackaged };
+    syncClient.validateSyncUrl(url, rules);
+    let paired;
+    try { paired = await syncClient.pairDevice({ url, token, ...rules }); }
+    catch (e) { throw new Error(e?.status === 401 ? 'Der Server kennt dieses Gerätetoken nicht (falsch oder widerrufen)' : syncClient.safeMessage(e)); }
+    return { url: paired.url, token, deviceId: paired.deviceId, currentDeviceId: storage.deviceId(), hasSynced: syncCursor() > 0 };
+  });
+  ipcMain.handle('sync:pair:adopt', (_e, id) => {
+    if (syncCursor() > 0) throw new Error('Diese Daten wurden schon synchronisiert; ihre Geräte-ID bleibt.');
+    storage.setDeviceId(id);
+    return true;
+  });
   ipcMain.handle('sync:unpair', () => {
     for (const f of ['sync-config.json', 'sync-secret.bin', 'sync-state.json']) { try { fs.rmSync(path.join(app.getPath('userData'), f), { force: true }); } catch (_) {} }
     delete syncSecretSession.token;

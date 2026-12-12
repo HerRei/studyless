@@ -66,6 +66,17 @@ export default {
   'Falsche Quizantworten früher fällig': 'Wrong quiz answers due sooner',
   'Probeklausur.': 'Mock exam.',
   'Für das Gerätetoken.': 'For the device token.',
+  // one-button pairing
+  'Pairing-Link': 'Pairing link', 'Adresse, Token und Geräte-ID in einem Schritt.': 'Address, token and device ID in one step.',
+  'Mit Sync-Server verbinden': 'Connect to sync server', 'Verbinde …': 'Connecting …', 'Verbinden fehlgeschlagen': 'Connecting failed',
+  'Mit dem Sync-Server verbunden': 'Connected to the sync server',
+  'Den Link gibt «node server/cli.js provision <Gerät> <Name>» auf dem Server aus, wenn SYNC_URL gesetzt ist.': 'The server prints the link with «node server/cli.js provision <device> <name>» when SYNC_URL is set.',
+  'Hat dieses Gerät noch nie synchronisiert, übernimmt es die Geräte-ID des Tokens. Vorher wird ein Backup angelegt.': 'If this device has never synced, it takes over the token\'s device ID. A backup is made first.',
+  'Kein Pairing-Link gefunden (studyless://pair?server=…#token=…)': 'No pairing link found (studyless://pair?server=…#token=…)',
+  'Pairing-Link ist ungültig': 'Pairing link is invalid', 'Im Pairing-Link fehlt die Server-Adresse': 'The pairing link has no server address',
+  'Im Pairing-Link fehlt ein gültiges Gerätetoken': 'The pairing link has no valid device token',
+  'Der Server kennt dieses Gerätetoken nicht (falsch oder widerrufen)': 'The server does not know this device token (wrong or revoked)',
+  'Diese Daten wurden schon synchronisiert; ihre Geräte-ID bleibt.': 'This data has synced before; its device ID stays.',
   'HTTPS im Tailnet.': 'HTTPS inside the tailnet.',
   'Leer lassen behält das gespeicherte.': 'Leave empty to keep the stored one.',
   'Key gilt nur für diesen Tab.': 'Key is valid for this tab only.',
@@ -118,6 +129,8 @@ export default {
 };
 
 export const patterns = [
+  [/^Mit dem Sync-Server verbunden als (.+)$/, 'Connected to the sync server as $1'],
+  [/^Diese Daten synchronisieren schon als «(.+)», das Token gehört zu «(.+)»\. Erstelle auf dem Server ein Token für dieses Gerät: (.+) <Name>$/, 'This data already syncs as «$1», but the token belongs to «$2». Create a token for this device on the server: $3 <name>'],
   [/^Schritt (\d+) von (\d+)$/, 'Step $1 of $2'],
   [/^Guten Abend, (.+)\.$/, 'Good evening, $1.'], [/^Guten Morgen, (.+)\.$/, 'Good morning, $1.'], [/^Guten Tag, (.+)\.$/, 'Good afternoon, $1.'], [/^Gute Nacht, (.+)\.$/, 'Good night, $1.'],
   [/^(Mo|Di|Mi|Do|Fr|Sa|So) (\d{2})\.(\d{2})\., Woche (\d+)$/, (m, w, d, mo, n) => `${WD[w]} ${Number(mo)}/${Number(d)}, Week ${n}`],

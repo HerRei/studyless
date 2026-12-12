@@ -33,6 +33,15 @@ function deviceId() {
   return id;
 }
 
+/** Take over the device id a sync token was issued for (pairing). The caller has moved the operations already. */
+function setDeviceId(id) {
+  if (typeof id !== 'string' || !/^[\w:-]{1,180}$/.test(id)) throw new Error('Ungültige Geräte-ID');
+  fs.mkdirSync(dir(), { recursive: true });
+  const p = file('device.json'), tmp = `${p}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify({ deviceId: id }));
+  fs.renameSync(tmp, p);
+}
+
 // Migrate to the current schema; first writes a one-time data.v1-backup.json.
 function upgrade(d) {
   const version = d.version || 1;
@@ -118,4 +127,4 @@ function backupBefore(label) {
   return target;
 }
 
-module.exports = { load, save, saveSync, valid, deviceId, backupBeforeSync, backupBefore };
+module.exports = { load, save, saveSync, valid, deviceId, setDeviceId, backupBeforeSync, backupBefore };

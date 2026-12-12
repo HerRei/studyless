@@ -305,6 +305,10 @@ button.sx-row:hover { background: var(--hover); }
 .set-window { display: flex; align-items: center; gap: var(--s-2); }
 .set-window .set-time { width: 112px; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) { .set-window .set-time { flex: 1 1 0; min-width: 0; width: auto; } }
+.set-pair { display: flex; flex-direction: column; gap: var(--s-3); }
+.set-pair-link { width: 100%; min-height: 76px; resize: vertical; font-size: var(--fs-sm); word-break: break-all; }
+.set-err { margin: 0; color: var(--danger); }
+.set-err:empty { display: none; }
 
 /* ================================================================== Kalender, Aufgaben: colour only as a marker */
 .ag-ev { color: var(--ink); background: var(--surface-2); box-shadow: inset 2px 0 0 var(--c), inset 0 0 0 1px var(--line-soft); }

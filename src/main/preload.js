@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('api', {
     getConfig: () => ipcRenderer.invoke('sync:config:get'),
     configure: (cfg) => ipcRenderer.invoke('sync:configure', cfg),
     unpair: () => ipcRenderer.invoke('sync:unpair'),
+    pairCheck: (link) => ipcRenderer.invoke('sync:pair:check', link),
+    pairAdopt: (deviceId) => ipcRenderer.invoke('sync:pair:adopt', deviceId),
     begin: () => ipcRenderer.invoke('sync:begin'),
     getCursor: () => ipcRenderer.invoke('sync:cursor:get'),
     ack: (cursor) => ipcRenderer.invoke('sync:cursor:ack', cursor),
