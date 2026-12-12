@@ -79,9 +79,13 @@ Check it: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8787/v1/hea
 
 ## 5. Connect your devices
 
-- **Desktop app:** enter `https://<machine-name>.<tailnet-name>.ts.net:8443` and the token
-  in the first-start setup or in **Einstellungen → Synchronisation**. The token is encrypted with
-  the operating system's keychain and stored only on this device.
+- **Desktop app:** with `SYNC_URL` set, `cli.js provision` also prints a `studyless://pair?...` link.
+  Paste it (or the whole output) under **Einstellungen → Synchronisation → Mit Sync-Server verbinden**.
+  This sets address and token in one step. If the app has never synced, it also takes over the device ID the
+  token was made for, after a backup, so you can provision any name without copying the Geräte-ID first.
+  Without the link, enter `https://<machine-name>.<tailnet-name>.ts.net:8443` and the token in the
+  first-start setup or in the same settings section. The token is encrypted with the operating
+  system's keychain and stored only on this device.
 - **iPhone / iPad app:** set `SYNC_URL=https://<machine-name>.<tailnet-name>.ts.net:8443` when
   running `cli.js provision` (or `rotate`) to print an `iOS: studyless://pair?...` link (and a
   terminal QR code if `qrencode` is installed), then open the link on your phone or paste the
