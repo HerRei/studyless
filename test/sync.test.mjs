@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { applyOperations, bootstrapOperations, makeOperation, mergeOperations, operationsForDiff } from '../src/renderer/lib/oplog.js';
-import { runSyncCycle, syncErrorMessage } from '../src/renderer/lib/sync-controller.js';
+import { createSyncScheduler, runSyncCycle, syncErrorMessage } from '../src/renderer/lib/sync-controller.js';
 import { newCardFields, schedule } from '../src/renderer/lib/scheduler.js';
 const require = createRequire(import.meta.url);
 const { createServer, openDatabase, tokenHash } = require('../server/server.js');
@@ -182,6 +182,172 @@ test('sync falls back for a pre-2.3 server and tells the user which changes are 
 test('sync errors hide Electron IPC boilerplate and keep the useful cause', () => {
   assert.equal(syncErrorMessage(new Error("Error invoking remote method 'sync:pull': Error: Sync offline oder nicht erreichbar")), 'Sync offline oder nicht erreichbar');
   assert.equal(syncErrorMessage(null), 'Sync offline oder fehlgeschlagen');
+});
+
+test('sync does not call begin when a cycle pulls no operations', async () => {
+  const local = op('device-a', 'entity.set', 'todos', 'local', { field: 'title', value: 'Local' }, 10);
+  const state = { ...baseData(), ops: [local] };
+  let beginCalls = 0;
+  const api = {
+    deviceId: 'device-a',
+    sync: {
+      getConfig: async () => ({ configured: true }),
+      begin: async () => { beginCalls++; return true; },
+      getCursor: async () => 5,
+      ack: async () => true,
+      pull: async () => ({ ops: [], cursor: 5, hasMore: false }),
+      push: async (ops) => ({ accepted: ops.length, cursor: 5 }),
+    },
+  };
+  await runSyncCycle(api, { getData: () => state, flush: async () => true, applyRemoteOperations: () => {} });
+  assert.equal(beginCalls, 0);
+});
+
+test('sync calls begin once right before the first remote apply across pages and pulls', async () => {
+  const remote1 = op('device-b', 'entity.set', 'todos', 'r1', { field: 'title', value: 'One' }, 11);
+  const remote2 = op('device-b', 'entity.set', 'todos', 'r2', { field: 'title', value: 'Two' }, 12);
+  const remote3 = op('device-b', 'entity.set', 'todos', 'r3', { field: 'title', value: 'Three' }, 13);
+  let state = { ...baseData(), ops: [] };
+  const events = [];
+  let pulls = 0;
+  const api = {
+    deviceId: 'device-a',
+    sync: {
+      getConfig: async () => ({ configured: true }),
+      begin: async () => { events.push('begin'); return true; },
+      getCursor: async () => 0,
+      ack: async () => true,
+      pull: async () => {
+        pulls++;
+        events.push(`pull:${pulls}`);
+        if (pulls === 1) return { ops: [remote1], cursor: 1, hasMore: true };
+        if (pulls === 2) return { ops: [remote2], cursor: 2, hasMore: false };
+        if (pulls === 3) return { ops: [remote3], cursor: 3, hasMore: false };
+        return { ops: [], cursor: 3, hasMore: false };
+      },
+      push: async () => ({ accepted: 0, cursor: 2 }),
+    },
+  };
+  const store = {
+    getData: () => state,
+    flush: async () => true,
+    applyRemoteOperations: (ops) => {
+      events.push(`apply:${ops.map((x) => x.entityId).join(',')}`);
+      state = { ...state, ops: mergeOperations(state.ops, ops) };
+    },
+  };
+  await runSyncCycle(api, store);
+  assert.deepEqual(events, ['pull:1', 'begin', 'apply:r1', 'pull:2', 'apply:r2', 'pull:3', 'apply:r3']);
+
+  // Also when only the post-push pull returns operations: begin runs once right before that apply.
+  const secondEvents = [];
+  let secondPulls = 0;
+  const secondApi = {
+    deviceId: 'device-a',
+    sync: {
+      getConfig: async () => ({ configured: true }),
+      begin: async () => { secondEvents.push('begin'); return true; },
+      getCursor: async () => 0,
+      ack: async () => true,
+      pull: async () => {
+        secondPulls++;
+        secondEvents.push(`pull:${secondPulls}`);
+        return secondPulls === 1 ? { ops: [], cursor: 0, hasMore: false } : { ops: [remote1], cursor: 1, hasMore: false };
+      },
+      push: async () => ({ accepted: 0, cursor: 0 }),
+    },
+  };
+  let secondState = { ...baseData(), ops: [] };
+  await runSyncCycle(secondApi, {
+    getData: () => secondState,
+    flush: async () => true,
+    applyRemoteOperations: (ops) => {
+      secondEvents.push(`apply:${ops.map((x) => x.entityId).join(',')}`);
+      secondState = { ...secondState, ops: mergeOperations(secondState.ops, ops) };
+    },
+  });
+  assert.deepEqual(secondEvents, ['pull:1', 'pull:2', 'begin', 'apply:r1']);
+});
+
+test('sync scheduler keeps a single retry timer across failing intervals and focus triggers', async () => {
+  let now = 0;
+  let nextId = 1;
+  const pending = new Map();
+  const timers = {
+    setTimeout(fn, ms) {
+      const id = nextId++;
+      pending.set(id, { id, fn, at: now + Math.max(0, ms), interval: null });
+      return id;
+    },
+    clearTimeout(id) { pending.delete(id); },
+    setInterval(fn, ms) {
+      const id = nextId++;
+      pending.set(id, { id, fn, at: now + ms, interval: ms });
+      return id;
+    },
+    clearInterval(id) { pending.delete(id); },
+  };
+  const flushMicrotasks = async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); };
+  const advanceTo = async (target) => {
+    while (true) {
+      let earliest = null;
+      for (const task of pending.values()) {
+        if (task.at <= target && (!earliest || task.at < earliest.at || (task.at === earliest.at && task.id < earliest.id))) earliest = task;
+      }
+      if (!earliest) break;
+      now = earliest.at;
+      if (earliest.interval !== null) earliest.at = now + earliest.interval;
+      else pending.delete(earliest.id);
+      earliest.fn();
+      await flushMicrotasks();
+    }
+    now = target;
+  };
+  const timeoutCount = () => [...pending.values()].filter((t) => t.interval === null).length;
+
+  let failing = true;
+  let runs = 0;
+  let maxTimeouts = 0;
+  const scheduler = createSyncScheduler({
+    run: async () => {
+      runs++;
+      maxTimeouts = Math.max(maxTimeouts, timeoutCount());
+      if (failing) throw new Error('offline');
+      return { state: 'synced', message: 'ok' };
+    },
+    intervalMs: 5 * 60_000,
+    focusDebounceMs: 1800,
+    timers,
+  });
+
+  scheduler.start();
+  // Simulate 2 hours offline with periodic focus switches: retry timers must never multiply.
+  await advanceTo(30 * 60_000);
+  scheduler.focus();
+  await advanceTo(30 * 60_000 + 5_000);
+  scheduler.focus();
+  await advanceTo(2 * 60 * 60_000);
+
+  maxTimeouts = Math.max(maxTimeouts, timeoutCount());
+  assert.ok(timeoutCount() <= 1, `expected at most 1 pending retry timeout, got ${timeoutCount()}`);
+  assert.ok(maxTimeouts <= 2, `expected bounded pending timeouts (retry + optional focus), got ${maxTimeouts}`);
+  assert.ok(runs <= 20, `expected bounded backoff retries over 2 hours, got ${runs}`);
+
+  // Once the server recovers, a manual sync cancels any pending retry and normal interval resumes.
+  failing = false;
+  await scheduler.manual();
+  await flushMicrotasks();
+  assert.equal(timeoutCount(), 0);
+  const runsAfterRecover = runs;
+  await advanceTo(now + 10 * 60_000);
+  assert.equal(runs, runsAfterRecover + 2);
+
+  // Stopping while failing leaves no dangling timers behind.
+  failing = true;
+  await scheduler.manual();
+  await flushMicrotasks();
+  scheduler.stop();
+  assert.equal(pending.size, 0);
 });
 
 test('SQLite API requires per-device auth, attributes operations, paginates, de-duplicates, and revokes', async (t) => {

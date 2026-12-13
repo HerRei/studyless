@@ -47,12 +47,18 @@ export async function runSyncCycle(api = window.api, store = { applyRemoteOperat
   const config = await api.sync.getConfig();
   if (!config.configured) return { state: 'local', message: 'Lokal gespeichert' };
   await store.flush();
-  await api.sync.begin(); // backup before applying the first remote operation
+  let backedUp = false;
+  const ensureBackup = async () => {
+    if (backedUp) return;
+    await api.sync.begin(); // backup before applying the first remote operation
+    backedUp = true;
+  };
   let cursor = await api.sync.getCursor();
   let pulled = 0; const legacyConflicts = new Set(); let completed = false;
   for (let pageNo = 0; pageNo < 10_000; pageNo++) {
     const page = await api.sync.pull(cursor);
     if (page.ops.length) {
+      await ensureBackup();
       legacyBaselineConflicts(store.getData().ops, page.ops).forEach((id) => legacyConflicts.add(id));
       store.applyRemoteOperations(page.ops);
       await store.flush(); // persist operations and materialized data before cursor ack
@@ -91,6 +97,7 @@ export async function runSyncCycle(api = window.api, store = { applyRemoteOperat
   for (let pageNo = 0; pageNo < 10_000; pageNo++) {
     const page = await api.sync.pull(cursor);
     if (page.ops.length) {
+      await ensureBackup();
       legacyBaselineConflicts(store.getData().ops, page.ops).forEach((id) => legacyConflicts.add(id));
       store.applyRemoteOperations(page.ops);
       await store.flush(); pulled += page.ops.length;
@@ -112,17 +119,22 @@ export async function runSyncCycle(api = window.api, store = { applyRemoteOperat
 }
 
 export function createSyncScheduler({ run, onStatus, intervalMs = 5 * 60_000, focusDebounceMs = 1800, timers = globalThis } = {}) {
-  let active = null, interval = null, focusTimer = null, retryMs = 15_000, stopped = true;
+  let active = null, interval = null, focusTimer = null, retryTimer = null, retryMs = 15_000, stopped = true;
+  const clearRetry = () => { if (retryTimer !== null) { timers.clearTimeout(retryTimer); retryTimer = null; } };
   const execute = (reason) => {
     if (stopped) return Promise.resolve(null);
     if (active) return active;
+    clearRetry();
     active = Promise.resolve().then(() => run(reason)).then((s) => {
       retryMs = 15_000; onStatus?.(s); return s;
     }).catch((err) => {
       const message = syncErrorMessage(err);
       onStatus?.({ state: 'error', message });
       const wait = retryMs; retryMs = Math.min(retryMs * 2, 15 * 60_000);
-      timers.setTimeout(() => { if (!stopped) execute('retry'); }, wait);
+      if (!stopped) {
+        clearRetry();
+        retryTimer = timers.setTimeout(() => { retryTimer = null; if (!stopped) execute('retry'); }, wait);
+      }
       return { state: 'error', message };
     }).finally(() => { active = null; });
     return active;
@@ -131,13 +143,13 @@ export function createSyncScheduler({ run, onStatus, intervalMs = 5 * 60_000, fo
     start() {
       if (!stopped) return;
       stopped = false;
-      interval = timers.setInterval(() => execute('interval'), intervalMs);
+      interval = timers.setInterval(() => { if (retryTimer === null) execute('interval'); }, intervalMs);
       timers.setTimeout(() => execute('startup'), 0); // caller never awaits this; window is already ready
     },
     manual() { return execute('manual'); },
     focus() { timers.clearTimeout(focusTimer); focusTimer = timers.setTimeout(() => execute('focus'), focusDebounceMs); },
     sessionComplete() { return execute('session-complete'); },
-    stop() { stopped = true; timers.clearInterval(interval); timers.clearTimeout(focusTimer); interval = null; focusTimer = null; },
+    stop() { stopped = true; timers.clearInterval(interval); timers.clearTimeout(focusTimer); clearRetry(); interval = null; focusTimer = null; },
     get busy() { return !!active; },
   };
 }

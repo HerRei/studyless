@@ -110,6 +110,12 @@ function backupBeforeSync() {
   if (!fs.existsSync(main)) return null;
   const target = file(`data.sync-backup-${Date.now()}-${randomUUID()}.json`);
   fs.copyFileSync(main, target, fs.constants.COPYFILE_EXCL);
+  const newest = path.basename(target);
+  const tsOf = (n) => Number(/^data\.sync-backup-(\d+)-/.exec(n)?.[1] || 0);
+  const mine = fs.readdirSync(dir())
+    .filter((n) => /^data\.sync-backup-\d+-.+\.json$/.test(n))
+    .sort((a, b) => tsOf(a) - tsOf(b) || (a === newest ? 1 : b === newest ? -1 : a.localeCompare(b)));
+  for (const old of mine.slice(0, -3)) { try { fs.rmSync(file(old)); } catch (_) {} }
   return target;
 }
 
